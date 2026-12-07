@@ -112,6 +112,7 @@ void main() {
         m: m == 'biceps' ? 1.0 : m == 'side_delts' ? -1.0 : 0.0,
     });
     expect(r.reviewInWeeks, 2);
+    expect(r.evidence.map((e) => e.id), ['E15', 'E56']);
     expect(r.planChanged, isFalse);
     expect(jsonEncode(x), before);
     expect(const PrescriptionAudit().audit(r.candidate).inputSnapshot,
