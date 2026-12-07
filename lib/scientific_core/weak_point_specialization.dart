@@ -277,7 +277,9 @@ class WeakPointSpecialization {
             final donorExercise = scientificCatalog[donor['exercise']]!;
             if ((donor['sets'] as int) <= 1 ||
                 donorExercise.direct.contains(target) ||
-                donorExercise.indirect.contains(target)) continue;
+                donorExercise.indirect.contains(target)) {
+              continue;
+            }
             examined++;
             final candidate = jsonDecode(baselineJson) as _Json;
             candidate['agreement'] = agreement;
@@ -297,7 +299,9 @@ class WeakPointSpecialization {
                 f[target]! <= oldFractional[target]! ||
                 nonpriority.any((m) =>
                     v.direct[m]! < directFloors[m]! ||
-                    f[m]! < fractionalFloors[m]!)) continue;
+                    f[m]! < fractionalFloors[m]!)) {
+              continue;
+            }
             feasible++;
             final collateral = nonpriority.fold<double>(
                 0, (sum, m) => sum + (f[m]! - oldFractional[m]!).abs());
