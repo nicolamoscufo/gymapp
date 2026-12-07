@@ -115,7 +115,9 @@ class _ScientificBuilderScreenState extends State<ScientificBuilderScreen> {
     final review = _localReview;
     final intake = _localIntake;
     if (_busy || draft?.draftJson == null || draft?.fingerprint == null ||
-        review == null || intake == null) return;
+        review == null || intake == null) {
+      return;
+    }
     setState(() { _busy = true; _error = null; });
     try {
       final digest = await ScientificBuilderSession(widget.storage).archive(review, intake);
