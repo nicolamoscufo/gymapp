@@ -1,0 +1,26 @@
+name: Scientific Core CI
+
+on:
+  pull_request:
+    paths:
+      - 'lib/scientific_core/**'
+      - 'test/scientific_*_test.dart'
+      - '.github/workflows/scientific-core.yml'
+      - 'esercizi2_en_fields_minified.json'
+      - 'pubspec.yaml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scientific-core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - run: flutter analyze --fatal-infos lib/scientific_core test/scientific_core_test.dart test/scientific_crosswalk_test.dart
+      - run: flutter test test/scientific_core_test.dart test/scientific_crosswalk_test.dart
