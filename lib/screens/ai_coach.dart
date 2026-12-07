@@ -23,6 +23,7 @@ import '../models/workout.dart';
 import '../scientific_core/scientific_benchmark.dart';
 import 'scientific_checkin_dialog.dart';
 import 'scientific_builder_screen.dart';
+import 'scientific_observation_screen.dart';
 import 'ai_program_draft_card.dart';
 import 'ai_program_draft_review.dart';
 import 'ai_model_management.dart';
@@ -811,6 +812,13 @@ class _AiCoachScreenState extends State<AiCoachScreen> {
       appBar: AppBar(
         title: Text(_conversation.title, overflow: TextOverflow.ellipsis),
         actions: [
+          if (scientificPreviewEnabled)
+            IconButton(
+              key: const ValueKey('ai-scientific-observations'),
+              icon: const Icon(Icons.assignment_outlined),
+              tooltip: 'Osservazioni allenamento scientifiche',
+              onPressed: _isRunning ? null : () => showScientificObservations(context),
+            ),
           if (scientificPreviewEnabled)
             IconButton(
               key: const ValueKey('ai-scientific-builder'),
