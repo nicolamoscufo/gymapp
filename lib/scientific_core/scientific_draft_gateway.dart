@@ -7,6 +7,7 @@ import 'engine.dart';
 import 'integrity.dart';
 import 'mathematical_optimizer.dart';
 import 'prescription_audit.dart';
+import 'variant_registry.dart';
 
 class ScientificDraftPreview {
   final String status;
@@ -14,14 +15,20 @@ class ScientificDraftPreview {
   final PrescriptionAuditResult? audit;
   final Map<String, ScientificLinkStatus> mapping;
   final String? solverStatus;
+  final Map<String, ScientificVariant> variants;
+  final Map<String, LegacyVariantReview> legacyReviews;
 
   ScientificDraftPreview(this.status, {
     List<String> issues = const [],
     this.audit,
     Map<String, ScientificLinkStatus> mapping = const {},
     this.solverStatus,
+    Map<String, ScientificVariant> variants = const {},
+    Map<String, LegacyVariantReview> legacyReviews = const {},
   }) : issues = List.unmodifiable(issues),
-       mapping = Map.unmodifiable(mapping);
+       mapping = Map.unmodifiable(mapping),
+       variants = Map.unmodifiable(variants),
+       legacyReviews = Map.unmodifiable(legacyReviews);
 
   /// No candidate association is an approved variant. Do not route this
   /// object into the legacy AI program commit service.
@@ -108,16 +115,27 @@ class ScientificDraftGateway {
         return _blocked('independent audit mismatch');
       }
       final plan = (jsonDecode(raw) as Map)['plan'] as List;
-      final crosswalk = ScientificCrosswalk(catalog);
+      final entries = catalog.toList();
+      final crosswalk = ScientificCrosswalk(entries);
+      final registry = ScientificVariantRegistry(entries);
+      final variants = <String, ScientificVariant>{};
+      final reviews = <String, LegacyVariantReview>{};
       final links = <String, ScientificLinkStatus>{};
       for (final day in plan) {
         for (final row in day as List) {
           final id = (row as Map)['exercise'] as String;
           links[id] = crosswalk.resolve(id).status;
+          final variant = registry.byCatalogId('$scientificVariantNamespace$id');
+          if (variant == null) {
+            return _blocked('scientific variant identity unavailable or collides with legacy catalog');
+          }
+          variants[id] = variant;
+          reviews[id] = registry.review(id);
         }
       }
       return ScientificDraftPreview('draft_review_required',
-        audit: verified, mapping: links, solverStatus: solver);
+        audit: verified, mapping: links, solverStatus: solver,
+        variants: variants, legacyReviews: reviews);
     } on FormatException catch (err) {
       return _blocked(err.message);
     }
