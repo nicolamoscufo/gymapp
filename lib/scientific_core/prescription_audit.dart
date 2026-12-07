@@ -132,7 +132,18 @@ class PrescriptionAudit {
     }
   }
 
-  PrescriptionAuditResult _audit(Object? payload) {
+  /// Validates only the profile and agreement before a search. An empty
+  /// list is not an accepted prescription; audit() must still check a plan.
+  List<String> checkInputs(Object? profile, Object? agreement) {
+    try {
+      return _audit({'profile': profile, 'agreement': agreement, 'plan': null},
+          inputsOnly: true).issues;
+    } on FormatException catch (err) {
+      return [err.message];
+    }
+  }
+
+  PrescriptionAuditResult _audit(Object? payload, {bool inputsOnly = false}) {
     const core = ScientificCore();
     final x = _object(payload, {'profile', 'agreement', 'plan'},
         'expected profile, agreement, plan only');
@@ -232,6 +243,7 @@ class PrescriptionAudit {
       _fail('beginner provisional budget cap');
     }
 
+    if (inputsOnly) return PrescriptionAuditResult._(issues: const []);
     final rawPlan = x['plan'];
     if (rawPlan is! List || rawPlan.length != profile.days) {
       _fail('invalid plan');
