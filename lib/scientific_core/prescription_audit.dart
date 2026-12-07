@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'catalog.dart';
 import 'engine.dart';
 import 'evidence.dart';
+import 'integrity.dart';
 import 'regional_exposure.dart';
 
 /// Independent acceptance gate for straight-set proposals.
@@ -19,6 +20,9 @@ class PrescriptionAuditResult {
   /// Canonical immutable copy of the exact accepted input. Not a hash,
   /// signature or authorization token. Never persist it in logs.
   final String? inputSnapshot;
+  /// Versioned digest of the accepted input, not authorization or anonymity.
+  String? get fingerprint => inputSnapshot == null
+      ? null : scientificFingerprint(inputSnapshot!);
 
   PrescriptionAuditResult._({
     required List<String> issues,
@@ -122,6 +126,14 @@ class PrescriptionAudit {
     }
     if (value is List) return value.map(_canonical).toList();
     return value;
+  }
+
+  PrescriptionAuditResult auditJson(String raw) {
+    try {
+      return audit(StrictScientificJson.decode(raw));
+    } on FormatException catch (err) {
+      return PrescriptionAuditResult._(issues: [err.message]);
+    }
   }
 
   PrescriptionAuditResult audit(Object? payload) {
@@ -323,13 +335,16 @@ class PrescriptionAudit {
       'independent_professional_review_pending',
       'time_and_fractional_volume_are_estimates',
     ]);
+    final canonical = jsonEncode(_canonical(payload));
+    // Also bound typed callers before producing a stable fingerprint.
+    StrictScientificJson.decode(canonical);
     return PrescriptionAuditResult._(
       issues: const [],
       volume: volume,
       minutes: plan.map(core.estimateMinutes).toList(),
       regionalExposure: exposure,
       reviewFlags: flags,
-      inputSnapshot: jsonEncode(_canonical(payload)),
+      inputSnapshot: canonical,
     );
   }
 }
