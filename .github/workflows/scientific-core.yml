@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - 'lib/scientific_core/**'
+      - 'benchmarks/scientific_arena/**'
       - 'lib/ai_coach/scientific_coach_service.dart'
       - 'lib/screens/ai_coach.dart'
       - 'lib/models/**'
@@ -25,6 +26,8 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+      - run: python benchmarks/scientific_arena/review.py check
+      - run: python -m unittest discover -s benchmarks/scientific_arena -v
       - run: flutter pub get
       - run: flutter analyze --fatal-infos lib/scientific_core lib/ai_coach/scientific_coach_service.dart test/scientific_*_test.dart
       - run: flutter test test/scientific_*_test.dart
