@@ -161,10 +161,12 @@ class _ScientificObservationDialogState extends State<ScientificObservationDialo
           now: widget.clock?.call() ?? DateTime.now());
       if (mounted) Navigator.of(context).pop();
     } catch (_) {
-      if (mounted) setState(() {
-        _saving = false;
-        _error = 'Salvataggio non riuscito: riapri la seduta e controlla i dati.';
-      });
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _error = 'Salvataggio non riuscito: riapri la seduta e controlla i dati.';
+        });
+      }
     }
   }
 
