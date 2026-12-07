@@ -61,7 +61,7 @@ void main() {
 
   test('all exercise and general references resolve with limitations', () {
     expect(checkScientificEvidenceCoverage, returnsNormally);
-    expect(scientificEvidence.length, 38);
+    expect(scientificEvidence.length, 41);
     for (final record in scientificEvidence.values) {
       expect(Uri.parse(record.url).scheme, 'https');
       expect(record.reviewStatus, isNotEmpty);
