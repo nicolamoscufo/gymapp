@@ -150,7 +150,7 @@ void main() {
     'poor adherence': (x) { x['agreement']['history']['adherence_good'] = false; },
     'incomplete history': (x) { x['agreement']['history']['fractional'].remove('chest'); },
     'unequal budget': (x) { x['agreement']['history']['weekly_sets'] = 21; },
-    'unrealistic maintenance': (x) { x['agreement']['fractional_floors']['chest'] = 3; },
+    'unrealistic maintenance': (x) { x['agreement']['fractional_floors']['chest'] = 3.0; },
     'priority unchanged': (x) { x['agreement']['history']['fractional']['biceps'] = 4; },
     'regional shortfall': (x) { x['agreement']['regional_floors']['biarticular_hamstrings'] = 3; },
   };
