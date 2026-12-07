@@ -22,10 +22,12 @@ jobs:
           cache: true
 
       - name: Install dependencies
+        id: deps
         run: flutter pub get
 
       - name: Analyze
         run: flutter analyze
 
       - name: Test
+        if: ${{ always() && steps.deps.outcome == 'success' }}
         run: flutter test
