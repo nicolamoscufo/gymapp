@@ -16,8 +16,8 @@ class SessionDesignReview {
     List<ExerciseExecutionCard> execution,
     Map<String, List<String>> repeatedPatterns, List<String> flags)
     : execution = List.unmodifiable(execution),
-      repeatedPatterns = Map.unmodifiable({
-        for (final e in repeatedPatterns.entries) e.key: List.unmodifiable(e.value),
+      repeatedPatterns = Map<String, List<String>>.unmodifiable({
+        for (final e in repeatedPatterns.entries) e.key: List<String>.unmodifiable(e.value),
       }),
       flags = List.unmodifiable(flags);
 
