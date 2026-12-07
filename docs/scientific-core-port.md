@@ -29,3 +29,13 @@ flutter test
 5. Introduce advanced generation, solver options and progression as separate milestones with regression and on-device benchmarks.
 
 Rollback: discard this feature branch; main has not been modified. No migration or existing storage changes.
+
+## M2b — candidate identity crosswalk and selected evidence
+
+- Mobile catalog snapshot: base commit d47d4e3b359d0864d862f9cd3ae23a03a8ce0fd3, asset blob 61f8cb2fb0add9ffefac78a7bc38bcde5f70c0ca, 1,319 entries.
+- 23 explicit candidate links checked for unique stable IDs and exact name/equipment/target/bodyPart against this snapshot. 57 scientific IDs remain unmapped. A candidate is NOT an approved mapping: verify variant geometry, execution, equipment requirements and instructions before production use.
+- Reverse lookup has no name fallback. Missing, duplicate or changed metadata returns a non-success status. No storage writes or historical ID changes.
+- 14 selected evidence records (including E03 accounting rationale) cover all referenced IDs of the introductory core. Findings are condensed translations and review statuses are inherited from Python, not fresh full-text reviews; 76 of the 90 records remain to import.
+- Six additional test cases cover real bundled catalog, identity collisions, missing and changed records, evidence completeness and unknown citations. Python golden fixtures re-executed and reproduced.
+- Existing Flutter CI run 47794286468 failed at analyzer with 44 info-level material.dart deprecations, all outside the new core; tests skipped. Added separate scoped Scientific Core CI; existing full-app CI remains unchanged. Do not treat either check as passing before a successful run.
+- Next: complete crosswalk with explicit variant review, implement independent prescription audit, add provenance and exercise mapping confirmation at the draft/persistence boundary. No UI or commit service changes yet.
