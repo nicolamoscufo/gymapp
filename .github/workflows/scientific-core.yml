@@ -4,6 +4,10 @@ on:
   pull_request:
     paths:
       - 'lib/scientific_core/**'
+      - 'lib/ai_coach/scientific_coach_service.dart'
+      - 'lib/screens/ai_coach.dart'
+      - 'lib/models/**'
+      - 'pubspec.lock'
       - 'test/scientific_*_test.dart'
       - '.github/workflows/scientific-core.yml'
       - 'esercizi2_en_fields_minified.json'
@@ -22,5 +26,5 @@ jobs:
         with:
           channel: stable
       - run: flutter pub get
-      - run: flutter analyze --fatal-infos lib/scientific_core test/scientific_core_test.dart test/scientific_crosswalk_test.dart test/scientific_prescription_audit_test.dart test/scientific_specialization_test.dart test/scientific_optimizer_test.dart test/scientific_progression_test.dart test/scientific_recovery_mesocycle_test.dart test/scientific_intensity_test.dart test/scientific_biomechanics_test.dart
-      - run: flutter test test/scientific_core_test.dart test/scientific_crosswalk_test.dart test/scientific_prescription_audit_test.dart test/scientific_specialization_test.dart test/scientific_optimizer_test.dart test/scientific_progression_test.dart test/scientific_recovery_mesocycle_test.dart test/scientific_intensity_test.dart test/scientific_biomechanics_test.dart
+      - run: flutter analyze --fatal-infos lib/scientific_core lib/ai_coach/scientific_coach_service.dart test/scientific_*_test.dart
+      - run: flutter test test/scientific_*_test.dart
