@@ -8,9 +8,9 @@ import 'regional_exposure.dart';
 typedef _Json = Map<String, dynamic>;
 
 /// An experimental, one-working-set reallocation. No automatic application.
-/// Unlike the Python volume_review workflow, this stage requires explicit
-/// human review of longitudinal eligibility; the mesocycle engine is not
-/// yet ported. All accepted candidates still undergo the independent audit.
+/// Low-level search with an explicit eligibility attestation. For longitudinal
+/// trials call LongitudinalVolumeTrial, which recomputes eligibility from the
+/// supplied logs. All accepted candidates still undergo independent audit.
 class SpecializationResult {
   final String status;
   final List<String> issues;
