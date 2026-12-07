@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+// Transitional compatibility with the rest of the app; migrate together.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 import '../app_data_store.dart';
