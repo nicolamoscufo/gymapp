@@ -12,7 +12,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 final now = DateTime(2026,12,7,12);
 Map<String,Object> values() => {
-  'setup_id':'bench-A', 'resistance_mode':'external', 'unit':'kg',
+  'setup_id':'bench-A', 'resistance_mode':'external', 'unit':'kg', 'load_basis':'total',
   'rom':'consistent', 'technique':'consistent', 'comparable':'yes', 'pain':'no',
 };
 
@@ -33,7 +33,11 @@ WorkoutSession session(String id, int day, {int reps = 10, int? rir = 2,
 
 ScheduleVersion version() => ScheduleVersion(id:'v1', scheduleId:'s1',
   versionNumber:1, createdAt:DateTime(2026,11,30),
-  source:ScheduleVersionSource.user, snapshot:{});
+  source:ScheduleVersionSource.user, snapshot:{'id':'s1','exercises':[
+    {'id':'ex1','catalogId':'0025','name':'Barbell Bench Press','equipment':'barbell',
+      'movementPattern':'','technique':'none','targetMinReps':null,
+      'targetMaxReps':null,'restSeconds':null,'supersetGroup':null},
+  ]});
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -70,6 +74,7 @@ void main() {
     expect(r.source!.sets.single['reps'],10);
     expect(r.source!.sets.single['rir'],2);
     expect(r.source!.exactVersionLink,isTrue);
+    expect(r.source!.versionExerciseMatches,isTrue);
     expect(r.source!.progressionEligible,isFalse);
     expect((await store.read('a','e-b',now:now)).status,'source_missing');
     expect(await save('a'),1);
@@ -146,7 +151,9 @@ void main() {
     {...values(),'setup_id':'bench-B'}, {...values(),'unit':'lb'},
     {...values(),'rom':'changed'}, {...values(),'technique':'unknown'},
     {...values(),'comparable':'no'},
-    {...values(),'resistance_mode':'bodyweight','unit':'none'},
+    {...values(),'resistance_mode':'bodyweight','unit':'none','load_basis':'not_applicable'},
+    {...values(),'load_basis':'per_side'},
+    {...values(),'load_basis':'unknown'},
   ];
   for (var i=0;i<incomparable.length;i++) {
     test('descriptive comparison rejects incompatibility $i', () async {
@@ -171,6 +178,17 @@ void main() {
       expect((await compare()).status,'blocked');
     });
   }
+
+  test('historical version pointer without matching exercise is not enough', () async {
+    await db.replaceScheduleVersions([ScheduleVersion(id:'v1',scheduleId:'s1',
+      versionNumber:1,createdAt:DateTime(2026,11,30),
+      source:ScheduleVersionSource.user,snapshot:{'id':'s1','exercises':[]})]);
+    await save('a'); await save('b');
+    final r = await store.read('a','e-a',now:now);
+    expect(r.source!.exactVersionLink,isTrue);
+    expect(r.source!.versionExerciseMatches,isFalse);
+    expect((await compare()).status,'blocked');
+  });
 
   test('active sessions excluded and scientific deletion preserves history', () async {
     await db.saveCurrentSession(session('active',7));
