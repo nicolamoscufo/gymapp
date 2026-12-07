@@ -287,7 +287,7 @@ class MathematicalOptimizer {
       var lowerError = 0;
       for (final t in targets.entries) {
         final lo = direct[t.key]!;
-        final hi = lo + math.min(remaining, suffix[index][t.key]!);
+        final hi = lo + math.min(remaining, suffix[index][t.key]!).toInt();
         final dist = t.value < lo ? lo - t.value : (t.value > hi ? t.value - hi : 0);
         lowerError += dist * (priorities.contains(t.key) ? 2 : 1);
       }
