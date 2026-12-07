@@ -21,13 +21,13 @@ class MesocycleReview {
   final int? week;
   final int? blockWeeks;
 
-  /// Internal comparison only; never persist or expose to LLMs.
-  final String? auditSnapshot;
+  /// Digest for local identity comparison; not anonymous or authenticated.
+  final String? auditFingerprint;
 
   MesocycleReview(this.status, {
     this.reason, Map<String, MuscleTrend> decisions = const {},
     List<String> eligibleTargets = const [], List<int> checkpointWeeks = const [],
-    this.week, this.blockWeeks, this.auditSnapshot,
+    this.week, this.blockWeeks, this.auditFingerprint,
   }) : decisions = Map.unmodifiable(decisions),
        eligibleTargets = List.unmodifiable(eligibleTargets),
        checkpointWeeks = List.unmodifiable(checkpointWeeks);
@@ -40,7 +40,7 @@ class MesocycleIntelligence {
   const MesocycleIntelligence();
 
   static const _logKeys = {
-    'week', 'audit_snapshot', 'target', 'comparable', 'pain',
+    'week', 'audit_fingerprint', 'target', 'comparable', 'pain',
     'recovery', 'fatigue', 'adherence', 'performance_index',
   };
 
@@ -61,7 +61,7 @@ class MesocycleIntelligence {
     if (window.any((x) => x['pain'] != false)) {
       return const MuscleTrend('collect_screening', 'pain status missing');
     }
-    if (window.any((x) => x['audit_snapshot'] != snapshot ||
+    if (window.any((x) => x['audit_fingerprint'] != snapshot ||
         x['target'] != target || x['comparable'] != true)) {
       return const MuscleTrend('collect_comparable_history',
           'changed prescription, target or measurement protocol');
@@ -144,7 +144,7 @@ class MesocycleIntelligence {
           (items.isNotEmpty && items.last['week'] != now)) {
         return MesocycleReview('blocked', reason: 'unexposed target or stale/future check-in');
       }
-      decisions[m] = _trend(items, m, checked.inputSnapshot!);
+      decisions[m] = _trend(items, m, checked.fingerprint!);
     }
     final states = decisions.values.map((d) => d.decision).toSet();
     const concerns = {
@@ -169,6 +169,6 @@ class MesocycleIntelligence {
     return MesocycleReview(status, decisions: decisions, eligibleTargets: eligible,
       week: now, blockWeeks: weeks,
       checkpointWeeks: List.generate(weeks, (i) => i + 1),
-      auditSnapshot: checked.inputSnapshot);
+      auditFingerprint: checked.fingerprint);
   }
 }
