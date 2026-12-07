@@ -12,6 +12,7 @@ import '../scientific_core/scientific_builder_session.dart';
 import '../scientific_core/scientific_intake.dart';
 import '../scientific_core/scientific_persistence.dart';
 import 'scientific_archive_screen.dart';
+import 'scientific_catalog_review_screen.dart';
 
 Future<void> showScientificBuilder(BuildContext context) async {
   try {
@@ -152,7 +153,7 @@ class _ScientificBuilderScreenState extends State<ScientificBuilderScreen> {
       const Divider(),
       Text('Bozza da revisionare', style: Theme.of(context).textTheme.titleLarge),
       Text('Serie settimanali: ${report.volume!.totalSets} · ${draft.solverStatus}'),
-      const Text('Tempi stimati, nessun carico prescritto. Le associazioni al catalogo sono provvisorie. Non è possibile attivare questa scheda.'),
+      const Text('Tempi stimati, nessun carico prescritto. Identità scientifiche separate; le associazioni legacy sono provvisorie. Non è possibile attivare questa scheda.'),
       for (var d = 0; d < plan.length; d++) ...[
         Text('Seduta ${d + 1} · ${report.minutes[d]} min stimati',
           style: Theme.of(context).textTheme.titleMedium),
@@ -162,7 +163,8 @@ class _ScientificBuilderScreenState extends State<ScientificBuilderScreen> {
             title: Text(scientificCatalog[row['exercise']]!.name),
             subtitle: Text(
               "${row['sets']} serie × ${row['reps'][0]}–${row['reps'][1]} rip. · RIR ${row['rir']} · ${row['rest']} s\n"
-              "Associazione: ${draft.mapping[row['exercise']]!.name} · Fonti: ${(row['evidence'] as List).join(', ')}"),
+              "ID: ${draft.variants[row['exercise']]!.catalogId}\n"
+              "Legacy: ${legacyReviewLabel(draft.legacyReviews[row['exercise']]!.status)} · Fonti: ${(row['evidence'] as List).join(', ')}"),
           ),
       ],
       const Text('Esposizione diretta / indiretta (contabilità, non crescita prevista)'),
@@ -185,6 +187,12 @@ class _ScientificBuilderScreenState extends State<ScientificBuilderScreen> {
     const yesNo = {true: 'Sì', false: 'No'};
     return Scaffold(
       appBar: AppBar(title: const Text('Scientific Workout Builder'), actions: [
+        IconButton(icon: const Icon(Icons.menu_book_outlined),
+          key: const ValueKey('scientific-catalog-review'),
+          tooltip: 'Catalogo scientifico',
+          onPressed: _busy ? null : () => Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => ScientificCatalogReviewScreen(catalog: widget.catalog),
+          ))),
         IconButton(icon: const Icon(Icons.archive_outlined),
           tooltip: 'Archivio scientifico',
           onPressed: _busy ? null : () async {
