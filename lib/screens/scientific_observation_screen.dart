@@ -111,7 +111,7 @@ class ScientificObservationDialog extends StatefulWidget {
 
 class _ScientificObservationDialogState extends State<ScientificObservationDialog> {
   final _setup = TextEditingController();
-  String? _mode, _unit, _rom, _technique, _comparable, _pain;
+  String? _mode, _unit, _basis, _rom, _technique, _comparable, _pain;
   bool _saving = false, _confirmed = false;
   String? _error;
 
@@ -123,6 +123,7 @@ class _ScientificObservationDialogState extends State<ScientificObservationDialo
       _setup.text = values['setup_id'] as String;
       _mode = values['resistance_mode'] as String;
       _unit = values['unit'] as String;
+      _basis = values['load_basis'] as String;
       _rom = values['rom'] as String;
       _technique = values['technique'] as String;
       _comparable = values['comparable'] as String;
@@ -143,7 +144,7 @@ class _ScientificObservationDialogState extends State<ScientificObservationDialo
   });
 
   bool get _ready => _confirmed && _setup.text.trim().isNotEmpty &&
-      _setup.text.length <= 256 && _mode != null && _unit != null &&
+      _setup.text.length <= 256 && _mode != null && _unit != null && _basis != null &&
       _rom != null && _technique != null && _comparable != null && _pain != null;
 
   Future<void> _save() async {
@@ -153,6 +154,7 @@ class _ScientificObservationDialogState extends State<ScientificObservationDialo
     try {
       await widget.store.save(source.sessionId, source.exerciseId, jsonEncode({
         'setup_id': _setup.text, 'resistance_mode': _mode, 'unit': _unit,
+        'load_basis': _basis,
         'rom': _rom, 'technique': _technique, 'comparable': _comparable, 'pain': _pain,
       }), reviewedSourceFingerprint: source.fingerprint,
           expectedRevision: widget.observation.revision,
@@ -191,6 +193,12 @@ class _ScientificObservationDialogState extends State<ScientificObservationDialo
       'unknown' => const {'unknown':'Incerto'},
       _ => const <String,String>{},
     };
+    final bases = switch (_mode) {
+      'bodyweight' => const {'not_applicable':'Non applicabile'},
+      'external' || 'assisted' => const {'total':'Totale','per_side':'Per lato','machine_display':'Display macchina','unknown':'Incerto'},
+      'unknown' => const {'unknown':'Incerto'},
+      _ => const <String,String>{},
+    };
     return PopScope(canPop: !_saving, child: AlertDialog(
       title: Text('Osservazione · ${source.exercise['name']}'),
       content: SingleChildScrollView(child: Column(
@@ -199,8 +207,8 @@ class _ScientificObservationDialogState extends State<ScientificObservationDialo
           const Text('Valori già registrati nella seduta (unità da confermare):'),
           for (final row in source.sets)
             Text("${row['set_type']} · ${row['weight']} × ${row['reps']} · RIR ${row['rir'] ?? 'non registrato'} · ${row['is_completed'] == 1 ? 'completata' : 'incompleta'}"),
-          Text(source.exactVersionLink
-            ? 'Versione storica presente, non ancora collegata a una prescrizione scientifica.'
+          Text(source.exactVersionLink && source.versionExerciseMatches
+            ? 'Esercizio verificato nella versione storica; manca il collegamento alla prescrizione scientifica.'
             : 'Versione storica non verificabile.'),
           if (widget.observation.status == 'stale_source')
             const Text('La seduta è cambiata. Le precedenti osservazioni non sono utilizzabili: conferma nuovamente tutti i dati.'),
@@ -212,8 +220,9 @@ class _ScientificObservationDialogState extends State<ScientificObservationDialo
           _choices('mode','Tipo di resistenza',_mode, const {
             'external':'Carico esterno','bodyweight':'Corpo libero',
             'assisted':'Assistito','unknown':'Incerto',
-          }, (v) { _mode = v; _unit = null; }),
+          }, (v) { _mode = v; _unit = null; _basis = null; }),
           _choices('unit','Unità del carico registrato',_unit,units,(v) => _unit = v),
+          _choices('basis','Convenzione del carico registrato',_basis,bases,(v) => _basis = v),
           _choices('rom','ROM coerente con il riferimento?',_rom,consistency,(v) => _rom = v),
           _choices('technique','Tecnica coerente con il riferimento?',_technique,consistency,(v) => _technique = v),
           _choices('comparable','Seduta confrontabile con il riferimento?',_comparable,yesNo,(v) => _comparable = v),
