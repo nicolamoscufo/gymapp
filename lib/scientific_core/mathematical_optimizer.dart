@@ -64,6 +64,11 @@ List<List<String>> _groups(int days) => switch (days) {
   _ => throw const FormatException('invalid days'),
 };
 
+/// Immutable copy of the mandatory fixed-slot template used by the search.
+List<List<String>> requiredScientificPatterns(int days) => List.unmodifiable(
+  _groups(days).map((day) => List<String>.unmodifiable(day)),
+);
+
 class OptimizerResult {
   final String status;
   final int visitedNodes;
