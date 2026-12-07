@@ -1,0 +1,78 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gymapp/exercise_catalog.dart';
+import 'package:gymapp/models/exercise.dart';
+import 'package:gymapp/scientific_core/catalog.dart';
+import 'package:gymapp/scientific_core/crosswalk.dart';
+import 'package:gymapp/scientific_core/evidence.dart';
+
+ExerciseCatalogEntry entry({
+  String id = '0025', String name = 'Barbell Bench Press',
+  String equipment = 'barbell', String target = 'pecs',
+}) => ExerciseCatalogEntry(
+  id: id, name: name, muscleGroup: MuscleGroup.chest,
+  equipment: equipment, movementPattern: 'horizontal_push',
+  bodyPart: 'chest', target: target, secondaryMuscles: const [],
+  instructions: const [], gifUrl: '',
+);
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('real bundled catalog: candidate links are unique and metadata matches', () async {
+    final catalog = await loadExerciseCatalog();
+    final crosswalk = ScientificCrosswalk(catalog);
+    expect(catalog.length, 1319);
+    final linked = scientificCatalog.keys
+        .map(crosswalk.resolve)
+        .where((r) => r.status == ScientificLinkStatus.candidate)
+        .toList();
+    expect(linked.length, 23);
+    expect(linked.map((r) => r.entry!.id).toSet().length, 23);
+    for (final r in linked) {
+      expect(crosswalk.reverse(r.entry!.id).scientificId, r.scientificId);
+    }
+    expect(crosswalk.resolve('incline_curl').status, ScientificLinkStatus.unmapped);
+  });
+
+  test('stable IDs only, no fuzzy or name-only fallback', () {
+    final c = ScientificCrosswalk([entry(id: 'different')]);
+    expect(c.resolve('bench').status, ScientificLinkStatus.missing);
+    expect(c.reverse('different').status, ScientificLinkStatus.unmapped);
+    expect(c.resolve('unknown').status, ScientificLinkStatus.unmapped);
+  });
+
+  test('duplicate mobile identity fails closed', () {
+    final c = ScientificCrosswalk([entry(), entry()]);
+    expect(c.resolve('bench').status, ScientificLinkStatus.ambiguous);
+    expect(c.reverse('0025').entry, isNull);
+  });
+
+  test('changed catalog metadata fails closed', () {
+    for (final e in [
+      entry(name: 'Barbell Incline Bench Press'),
+      entry(equipment: 'dumbbell'),
+      entry(target: 'triceps'),
+    ]) {
+      final result = ScientificCrosswalk([e]).resolve('bench');
+      expect(result.status, ScientificLinkStatus.changed);
+      expect(result.entry, isNull);
+    }
+  });
+
+  test('all exercise and general references resolve with limitations', () {
+    expect(checkScientificEvidenceCoverage, returnsNormally);
+    expect(scientificEvidence.length, 14);
+    for (final record in scientificEvidence.values) {
+      expect(Uri.parse(record.url).scheme, 'https');
+      expect(record.reviewStatus, isNotEmpty);
+      expect(record.finding, isNotEmpty);
+      expect(record.limitation, isNotEmpty);
+    }
+  });
+
+  test('references are deduplicated and sorted; unknown IDs fail closed', () {
+    expect(resolveScientificEvidence(['E05', 'E01', 'E05']).map((e) => e.id),
+        ['E01', 'E05']);
+    expect(() => resolveScientificEvidence(['E01', 'invented']), throwsFormatException);
+  });
+}
