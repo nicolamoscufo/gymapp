@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
@@ -18,6 +20,7 @@ import '../models/body_log.dart';
 import '../models/schedule.dart';
 import '../models/schedule_version.dart';
 import '../models/workout.dart';
+import '../scientific_core/scientific_benchmark.dart';
 import 'ai_program_draft_card.dart';
 import 'ai_program_draft_review.dart';
 import 'ai_model_management.dart';
@@ -769,6 +772,34 @@ class _AiCoachScreenState extends State<AiCoachScreen> {
     }
   }
 
+  Future<void> _openScientificBenchmark() async {
+    final probe = const ScientificBenchmark().run();
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        title: const Text('Benchmark Scientific Core (sintetico)'),
+        content: FutureBuilder<Map<String, Object>>(
+          future: probe,
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return const Text('Benchmark non disponibile su questo runtime.');
+            }
+            if (!snapshot.hasData) {
+              return const SizedBox(height: 60, child: Center(child: CircularProgressIndicator()));
+            }
+            return SingleChildScrollView(
+              child: SelectableText(const JsonEncoder.withIndent('  ').convert(snapshot.data)),
+            );
+          },
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Chiudi')),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -778,6 +809,13 @@ class _AiCoachScreenState extends State<AiCoachScreen> {
       appBar: AppBar(
         title: Text(_conversation.title, overflow: TextOverflow.ellipsis),
         actions: [
+          if (scientificPreviewEnabled)
+            IconButton(
+              key: const ValueKey('ai-scientific-benchmark'),
+              icon: const Icon(Icons.speed_outlined),
+              tooltip: 'Benchmark scientifico sintetico',
+              onPressed: _isRunning ? null : _openScientificBenchmark,
+            ),
           if (scientificPreviewEnabled && _isModelInstalled)
             IconButton(
               key: const ValueKey('ai-scientific-preview'),
