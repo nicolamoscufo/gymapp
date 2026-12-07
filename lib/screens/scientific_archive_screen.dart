@@ -85,7 +85,7 @@ class _ScientificArchiveScreenState extends State<ScientificArchiveScreen> {
       builder: (dialog) => AlertDialog(
         title: Text(all ? 'Cancella dati scientifici?' : 'Elimina questa bozza?'),
         content: Text(all
-          ? 'Verranno cancellate tutte le bozze e tutti i check-in scientifici locali. Le schede e gli allenamenti ordinari non saranno modificati. L’operazione non è reversibile dall’app.'
+          ? 'Verranno cancellate tutte le bozze, i check-in e le osservazioni scientifiche locali. Le schede e gli allenamenti ordinari non saranno modificati. L’operazione non è reversibile dall’app.'
           : 'Verrà eliminata solo la bozza selezionata.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialog, false),
