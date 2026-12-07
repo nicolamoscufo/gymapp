@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymapp/ai_coach/local_llm_engine.dart';
 import 'package:gymapp/ai_coach/scientific_coach_service.dart';
-import 'package:gymapp/exercise_catalog.dart';
 import 'package:gymapp/models/exercise.dart';
 import 'package:gymapp/models/schedule_version.dart';
 import 'package:gymapp/models/workout.dart';
