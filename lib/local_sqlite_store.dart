@@ -7,6 +7,7 @@ import 'models/exercise.dart';
 import 'models/schedule.dart';
 import 'models/schedule_version.dart';
 import 'models/workout.dart';
+import 'scientific_core/scientific_persistence.dart';
 
 class LocalSqliteStore {
   final DatabaseFactory _factory;
@@ -24,7 +25,7 @@ class LocalSqliteStore {
     final database = await _factory.openDatabase(
       path,
       options: OpenDatabaseOptions(
-        version: 3,
+        version: 4,
         onConfigure: (db) async {
           await db.execute('PRAGMA foreign_keys = ON');
         },
@@ -35,6 +36,8 @@ class LocalSqliteStore {
     _database = database;
     return database;
   }
+
+  Future<ScientificPersistence> get scientific async => ScientificPersistence(await _db);
 
   Future<String> _defaultPath() async {
     final root = await getDatabasesPath();
@@ -203,6 +206,7 @@ class LocalSqliteStore {
     await db.execute(
       'CREATE INDEX idx_exercise_sets_parent ON exercise_sets(workout_exercise_id, position)',
     );
+    await ScientificPersistence.createSchema(db);
   }
 
   Future<void> _upgradeSchema(
@@ -243,6 +247,9 @@ class LocalSqliteStore {
       await db.execute(
         'ALTER TABLE workout_exercises ADD COLUMN catalog_id TEXT',
       );
+    }
+    if (oldVersion < 4) {
+      await ScientificPersistence.createSchema(db);
     }
   }
 
