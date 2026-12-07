@@ -26,12 +26,18 @@ void main() {
         .map(crosswalk.resolve)
         .where((r) => r.status == ScientificLinkStatus.candidate)
         .toList();
-    expect(linked.length, 23);
-    expect(linked.map((r) => r.entry!.id).toSet().length, 23);
+    expect(linked.length, 60);
+    expect(linked.map((r) => r.entry!.id).toSet().length, 60);
     for (final r in linked) {
       expect(crosswalk.reverse(r.entry!.id).scientificId, r.scientificId);
     }
-    expect(crosswalk.resolve('incline_curl').status, ScientificLinkStatus.unmapped);
+    expect(crosswalk.resolve('incline_curl').status, ScientificLinkStatus.candidate);
+    expect(scientificUnresolvedReasons.length, 20);
+    expect(scientificUnresolvedReasons.keys.toSet(), scientificCatalog.keys.toSet().difference(linked.map((r) => r.scientificId).toSet()));
+    for (final id in scientificUnresolvedReasons.keys) {
+      expect(crosswalk.resolve(id).status, ScientificLinkStatus.unmapped);
+      expect(scientificUnresolvedReasons[id], isNotEmpty);
+    }
   });
 
   test('stable IDs only, no fuzzy or name-only fallback', () {
@@ -61,7 +67,12 @@ void main() {
 
   test('all exercise and general references resolve with limitations', () {
     expect(checkScientificEvidenceCoverage, returnsNormally);
-    expect(scientificEvidence.length, 41);
+    expect(scientificEvidence.length, 90);
+    expect(scientificEvidence.values.where((r) => !r.usable).map((r) => r.id).toSet(),
+        {'E35', 'E38', 'E39', 'E40', 'E41', 'E42', 'E43', 'E44', 'E53', 'E59'});
+    for (final r in scientificEvidence.values.where((r) => !r.usable)) {
+      expect(() => resolveScientificEvidence([r.id]), throwsFormatException);
+    }
     for (final record in scientificEvidence.values) {
       expect(Uri.parse(record.url).scheme, 'https');
       expect(record.reviewStatus, isNotEmpty);
