@@ -28,6 +28,8 @@ const scientificEvidence = <String, ScientificEvidence>{
   'E23': ScientificEvidence("E23", "https://pubmed.ncbi.nlm.nih.gov/41630124/", "indexed_results_rechecked_2026-12-07_v09", "17 untrained adults, 12 weeks; knee extension favored rectus femoris compared with leg press.", "Leg press also grew other muscles; not interchangeable in a whole program."),
   'E26': ScientificEvidence("E26", "https://pubmed.ncbi.nlm.nih.gov/39809454/", "abstract_checked_2026-12-07", "63 young women, eight weeks; site-specific differences with preacher versus incline curls.", "Ultrasound sites do not demonstrate head isolation."),
   'E37': ScientificEvidence("E37", "https://pubmed.ncbi.nlm.nih.gov/40276368/", "targeted_review", "12 articles; hip extension training can increase gluteus maximus.", "Does not rank exercises head to head; overlaps E24."),
+  'E45': ScientificEvidence('E45', 'https://pubmed.ncbi.nlm.nih.gov/40082069/', 'abstract_checked_2026-12-07', '15 young men; 10 weeks within-person; matched resistance profiles, preacher and Bayesian cable curls showed similar muscle thickness changes', 'Small sample, ultrasound; does not disprove dumbbell-specific comparisons'),
+  'E46': ScientificEvidence('E46', 'https://pubmed.ncbi.nlm.nih.gov/41379528/', 'abstract_checked_2026-12-07', 'Leg extension favored rectus femoris; squat favored vastus lateralis especially distal site', 'Abstract only; not a universal rank of exercises'),
 };
 
 const scientificAccountingEvidence = 'E03';
