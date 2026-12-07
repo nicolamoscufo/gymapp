@@ -47,7 +47,7 @@ Json block({Json? baseline, bool plateau = true, int now = 4, int weeks = 6}) {
         m.key: [
           for (var i = 1; i <= now; i++)
             {
-              'week': i, 'audit_snapshot': checked.inputSnapshot,
+              'week': i, 'audit_fingerprint': checked.fingerprint,
               'target': m.key, 'comparable': true, 'pain': false,
               'recovery': 'good', 'fatigue': 'normal', 'adherence': 0.95,
               'performance_index': plateau && m.key == 'biceps' ? 100 : 100 + i * 3,
@@ -203,7 +203,7 @@ void main() {
     'missing target': ((x) { x['logs'].remove('chest'); }, 'collect_complete_history'),
     'missing weeks': ((x) { x['logs']['chest'].removeAt(0); }, 'collect_complete_history'),
     'duplicate week': ((x) { x['logs']['chest'][2]['week'] = 2; }, 'collect_complete_history'),
-    'wrong snapshot': ((x) { x['logs']['chest'][3]['audit_snapshot'] = 'wrong'; }, 'collect_complete_history'),
+    'wrong snapshot': ((x) { x['logs']['chest'][3]['audit_fingerprint'] = 'wrong'; }, 'collect_complete_history'),
     'wrong target': ((x) { x['logs']['chest'][3]['target'] = 'back'; }, 'collect_complete_history'),
     'incomparable': ((x) { x['logs']['chest'][3]['comparable'] = false; }, 'collect_complete_history'),
     'NaN performance': ((x) { x['logs']['chest'][3]['performance_index'] = double.nan; }, 'collect_complete_history'),
