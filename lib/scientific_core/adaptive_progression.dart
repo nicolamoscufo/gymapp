@@ -83,9 +83,8 @@ class AdaptiveProgression {
     return List<int>.from(value);
   }
 
-  /// Logs are bound to the exact canonical audit snapshot in memory.
-  /// This differs from Python SHA-256 and is not an authenticated record.
-  /// Do not persist the snapshot in logs or send it to a model.
+  /// Logs carry the versioned audit digest, not a full prescription.
+  /// A matching digest does not authenticate a historical observation.
   ProgressionResult externalLoad(Object? payload) => _run(payload, false);
 
   /// Supports knee/toe push-ups and machine-counterweight assisted pull-ups.
@@ -177,7 +176,7 @@ class AdaptiveProgression {
     final rirLists = <List<int>>[];
     for (final raw in rawLogs) {
       final log = _object(raw, {
-        'date', 'audit_snapshot', 'day', 'exercise', 'setup_id', 'unit',
+        'date', 'audit_fingerprint', 'day', 'exercise', 'setup_id', 'unit',
         'reps', 'rir', 'technique_consistent', 'rom_consistent',
         'pain', 'comparable', 'method',
         if (nonLoad) ...{'variant', 'assistance'} else 'load',
@@ -185,7 +184,7 @@ class AdaptiveProgression {
       if (log['pain'] is! bool) _fail('explicit log pain required');
       if (log['pain'] == true) return result('stop_and_review_pain');
       dates.add(_date(log['date']));
-      if (log['audit_snapshot'] != report.inputSnapshot ||
+      if (log['audit_fingerprint'] != report.fingerprint ||
           log['day'] is! int || log['day'] != day ||
           log['exercise'] != exerciseId) {
         _fail('log not bound to audited session');
