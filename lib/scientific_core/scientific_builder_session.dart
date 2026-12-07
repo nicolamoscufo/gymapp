@@ -13,8 +13,9 @@ class LocalDraftReview {
   final ScientificDraftPreview preview;
   final String? _checkinSnapshot;
   final String? localDate;
+  final String? _requestSnapshot;
 
-  const LocalDraftReview._(this.preview, [this._checkinSnapshot, this.localDate]);
+  const LocalDraftReview._(this.preview, [this._checkinSnapshot, this.localDate, this._requestSnapshot]);
 }
 
 /// Connects local user intake, recorded check-ins, audited generation and
@@ -63,6 +64,7 @@ class ScientificBuilderSession {
   Future<LocalDraftReview> generate(ScientificIntake intake,
       Iterable<ExerciseCatalogEntry> catalog) async {
     try {
+      final request = jsonEncode(intake.buildRequest());
       final date = _date(_now());
       final snapshot = await _check(date, intake);
       final preview = await intake.generate(catalog);
@@ -70,7 +72,7 @@ class ScientificBuilderSession {
       if (_date(_now()) != date || await _check(date, intake) != snapshot) {
         throw const FormatException('Check-in o data cambiati durante la generazione.');
       }
-      return LocalDraftReview._(preview, snapshot, date);
+      return LocalDraftReview._(preview, snapshot, date, request);
     } on FormatException catch (err) {
       return LocalDraftReview._(ScientificDraftPreview('blocked', issues: [err.message]));
     }
@@ -86,24 +88,7 @@ class ScientificBuilderSession {
     }
     // Ensure the exact intake used to generate is still selected, not a
     // different caller-supplied profile with a matching daily record.
-    final request = intake.buildRequest();
-    final draft = jsonDecode(preview.draftJson!) as Map;
-    bool same(Object? a, Object? b) {
-      if (a is Map && b is Map) {
-        return a.length == b.length && a.keys.every((k) =>
-          b.containsKey(k) && same(a[k], b[k]));
-      }
-      if (a is List && b is List) {
-        if (a.length != b.length) return false;
-        for (var i = 0; i < a.length; i++) {
-          if (!same(a[i], b[i])) return false;
-        }
-        return true;
-      }
-      return a == b;
-    }
-    if (!same(request['profile'], draft['profile']) ||
-        !same(request['agreement'], draft['agreement']) ||
+    if (jsonEncode(intake.buildRequest()) != review._requestSnapshot ||
         await _check(date, intake) != review._checkinSnapshot ||
         _date(_now()) != date) {
       throw const FormatException('Dati cambiati: rigenera e rivedi la bozza.');
