@@ -21,6 +21,7 @@ import '../models/schedule.dart';
 import '../models/schedule_version.dart';
 import '../models/workout.dart';
 import '../scientific_core/scientific_benchmark.dart';
+import 'scientific_checkin_dialog.dart';
 import 'ai_program_draft_card.dart';
 import 'ai_program_draft_review.dart';
 import 'ai_model_management.dart';
@@ -809,6 +810,13 @@ class _AiCoachScreenState extends State<AiCoachScreen> {
       appBar: AppBar(
         title: Text(_conversation.title, overflow: TextOverflow.ellipsis),
         actions: [
+          if (scientificPreviewEnabled)
+            IconButton(
+              key: const ValueKey('ai-scientific-checkin'),
+              icon: const Icon(Icons.fact_check_outlined),
+              tooltip: 'Check-in scientifico locale',
+              onPressed: _isRunning ? null : () => showScientificCheckin(context),
+            ),
           if (scientificPreviewEnabled)
             IconButton(
               key: const ValueKey('ai-scientific-benchmark'),
