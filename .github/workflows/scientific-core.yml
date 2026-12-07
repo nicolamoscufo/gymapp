@@ -22,5 +22,5 @@ jobs:
         with:
           channel: stable
       - run: flutter pub get
-      - run: flutter analyze --fatal-infos lib/scientific_core test/scientific_core_test.dart test/scientific_crosswalk_test.dart test/scientific_prescription_audit_test.dart test/scientific_specialization_test.dart
-      - run: flutter test test/scientific_core_test.dart test/scientific_crosswalk_test.dart test/scientific_prescription_audit_test.dart test/scientific_specialization_test.dart
+      - run: flutter analyze --fatal-infos lib/scientific_core test/scientific_core_test.dart test/scientific_crosswalk_test.dart test/scientific_prescription_audit_test.dart test/scientific_specialization_test.dart test/scientific_optimizer_test.dart
+      - run: flutter test test/scientific_core_test.dart test/scientific_crosswalk_test.dart test/scientific_prescription_audit_test.dart test/scientific_specialization_test.dart test/scientific_optimizer_test.dart
