@@ -52,6 +52,9 @@ const scientificEvidence = <String, ScientificEvidence>{
   'E12': ScientificEvidence("E12", "https://pmc.ncbi.nlm.nih.gov/articles/PMC13043944/", "abstract_rechecked_2026-12-07", "Time-efficient technique with fatigue cost to consider.", "Track segments separately; replace work rather than adding indiscriminately."),
   'E80': ScientificEvidence("E80", "https://pubmed.ncbi.nlm.nih.gov/41718208/", "abstract_rechecked_2026-12-07_v010", "No aggregate hypertrophy superiority of advanced systems over traditional sets.", "Heterogeneous methods; not evidence for a specific myo-rep dose."),
   'E87': ScientificEvidence("E87", "https://pubmed.ncbi.nlm.nih.gov/41920484/", "full_text_sections_reviewed_2026-12-07_v011", "12 studies, 274 participants; hypertrophy SMD 0.04 (95% CI -0.29 to 0.36); perceived exertion higher.", "Heterogeneous protocols; not equivalence proof; text is internally inconsistent on lactate significance."),
+  'E07': ScientificEvidence("E07", "https://pubmed.ncbi.nlm.nih.gov/35438660/", "abstract_or_indexed_results_rechecked_2026-12-07_v07", "Systematic exercise variation may contribute to regional growth.", "Keep exercises stable for monitoring progression; use purposeful variation."),
+  'E08': ScientificEvidence("E08", "https://pubmed.ncbi.nlm.nih.gov/40570881/", "indexed_results_rechecked_2026-12-07_v09", "12 young-adult studies; small or trivial average site differences.", "Contrasts in mean length often small; not equivalent to every full vs partial ROM comparison."),
+  'E34': ScientificEvidence("E34", "https://pmc.ncbi.nlm.nih.gov/articles/PMC12951042/", "full_text_sections_reviewed_2026-12-07_v07", "Narrative review highlights external torque in lengthened position.", "Mechanistic rationale not direct efficacy rating; no universal stretch rule."),
 };
 
 const scientificAccountingEvidence = 'E03';
