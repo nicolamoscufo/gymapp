@@ -92,7 +92,7 @@ class ScientificVolume {
       throw const FormatException('Invalid indirect weight');
     }
     return {
-      for (final m in direct.keys) m: direct[m]! + weight * indirect[m]!,
+      for (final m in direct.keys) m: direct[m]!.toDouble() + weight * indirect[m]!,
     };
   }
 }
