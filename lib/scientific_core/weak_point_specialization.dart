@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'catalog.dart';
+import 'evidence.dart';
 import 'prescription_audit.dart';
 import 'regional_exposure.dart';
 
@@ -47,6 +48,10 @@ class SpecializationResult {
   Map<String, dynamic>? get candidate =>
       _candidateJson == null ? null : jsonDecode(_candidateJson) as _Json;
   bool get planChanged => false;
+
+  /// Context for maintenance policy, not proof of an individual dose.
+  List<ScientificEvidence> get evidence => audit == null
+      ? const [] : resolveScientificEvidence(['E15', 'E56']);
 }
 
 class _Transfer {
