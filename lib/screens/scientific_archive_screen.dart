@@ -39,15 +39,15 @@ class _ScientificArchiveScreenState extends State<ScientificArchiveScreen> {
     try {
       final audited = await widget.storage.loadDraft(digest);
       if (!mounted) return;
-      if (audited?.inputSnapshot == null || audited?.volume == null) {
+      if (audited == null || audited.inputSnapshot == null || audited.volume == null) {
         _message('Bozza non disponibile.');
         _reload();
         return;
       }
-      final plan = (jsonDecode(audited!.inputSnapshot!) as Map)['plan'] as List;
+      final plan = (jsonDecode(audited.inputSnapshot!) as Map)['plan'] as List;
       await showDialog<void>(
         context: context,
-        builder: (_) => AlertDialog(
+        builder: (dialog) => AlertDialog(
           title: const Text('Bozza scientifica archiviata'),
           content: SingleChildScrollView(child: Column(
             crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min,
@@ -66,7 +66,7 @@ class _ScientificArchiveScreenState extends State<ScientificArchiveScreen> {
               SelectableText('SHA-256: $digest'),
             ],
           )),
-          actions: [TextButton(onPressed: () => Navigator.pop(context),
+          actions: [TextButton(onPressed: () => Navigator.pop(dialog),
             child: const Text('Chiudi'))],
         ),
       );
