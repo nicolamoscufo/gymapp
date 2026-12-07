@@ -9,7 +9,7 @@ typedef Json = Map<String, dynamic>;
 const progression = AdaptiveProgression();
 
 /// Recreates the Python v0.13 quality/design fixtures. Log binding uses the
-/// Dart canonical audit snapshot rather than the Python digest.
+/// Dart versioned audit fingerprint rather than the Python digest.
 Json fixture([String exercise = 'db_press']) {
   final p = ScientificProfile(
     adult: true, healthClear: true, acutePain: false,
@@ -55,7 +55,7 @@ Json fixture([String exercise = 'db_press']) {
     'logs': [
       for (final date in ['2026-11-30', '2026-12-07'])
         {
-          'date': date, 'audit_snapshot': report.inputSnapshot, 'day': 1,
+          'date': date, 'audit_fingerprint': report.fingerprint, 'day': 1,
           'exercise': exercise, 'setup_id': 'same',
           'unit': pushup ? null : 'kg',
           'reps': [12], 'rir': [3], 'pain': false, 'comparable': true,
@@ -149,7 +149,7 @@ void main() {
   final blocked = <String, void Function(Json)>{
     'invalid audit': (x) { x['prescription']['agreement']['confirmed'] = false; },
     'changed audited row': (x) { x['prescription']['plan'][0][0]['rir'] = 4; },
-    'wrong snapshot': (x) { x['logs'][0]['audit_snapshot'] = 'fake'; },
+    'wrong snapshot': (x) { x['logs'][0]['audit_fingerprint'] = 'fake'; },
     'wrong session': (x) { x['logs'][1]['day'] = 3; },
     'different exercise': (x) { x['logs'][1]['exercise'] = 'curl'; },
     'duplicate date': (x) { x['logs'][1]['date'] = x['logs'][0]['date']; },
