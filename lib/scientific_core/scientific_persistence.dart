@@ -110,6 +110,9 @@ class ScientificPersistence {
     required DateTime now,
   }) async {
     _date(localToday);
+    if (localToday != now.toLocal().toIso8601String().substring(0, 10)) {
+      throw const FormatException('check-in date differs from local clock');
+    }
     final x = StrictScientificJson.decode(raw);
     const fields = {'date', 'pain', 'concerning_symptoms', 'sleep_quality',
       'readiness', 'stress', 'soreness'};
@@ -146,6 +149,22 @@ class ScientificPersistence {
         if (count != 1) throw StateError('stale check-in revision');
       }
       return next;
+    });
+  }
+
+  /// Read values and revision together for safe editing.
+  Future<({int revision, Map<String, Object>? values})> loadDailyCheckin(String date) async {
+    _date(date);
+    final rows = await db.query('scientific_daily_checkins',
+      where: 'date = ?', whereArgs: [date]);
+    if (rows.isEmpty) return (revision: 0, values: null);
+    final r = rows.single;
+    return (revision: r['revision'] as int, values: {
+      'date': r['date'] as String,
+      'pain': r['pain'] == 1,
+      'concerning_symptoms': r['concerning_symptoms'] == 1,
+      for (final k in ['sleep_quality', 'readiness', 'stress', 'soreness'])
+        k: r[k] as int,
     });
   }
 
