@@ -8,6 +8,7 @@ import '../app_data_store.dart';
 import '../exercise_catalog.dart';
 import '../scientific_core/catalog.dart';
 import '../scientific_core/scientific_draft_gateway.dart';
+import '../scientific_core/scientific_builder_session.dart';
 import '../scientific_core/scientific_intake.dart';
 import '../scientific_core/scientific_persistence.dart';
 
@@ -53,6 +54,8 @@ class _ScientificBuilderScreenState extends State<ScientificBuilderScreen> {
   String? _error;
   ScientificDraftPreview? _preview;
   String? _saved;
+  LocalDraftReview? _localReview;
+  ScientificIntake? _localIntake;
 
   @override
   void dispose() {
@@ -66,6 +69,8 @@ class _ScientificBuilderScreenState extends State<ScientificBuilderScreen> {
       change();
       _confirmed = false;
       _preview = null;
+      _localReview = null;
+      _localIntake = null;
       _saved = null;
       _error = null;
     });
@@ -87,10 +92,13 @@ class _ScientificBuilderScreenState extends State<ScientificBuilderScreen> {
     );
     setState(() { _busy = true; _preview = null; _saved = null; _error = null; });
     try {
-      final result = await intake.generate(widget.catalog);
+      final review = await ScientificBuilderSession(widget.storage).generate(intake, widget.catalog);
+      final result = review.preview;
       if (!mounted) return;
       setState(() {
         _preview = result;
+        _localReview = review;
+        _localIntake = intake;
         _error = result.audit == null
           ? '${result.status}: ${result.issues.join("; ")}' : null;
       });
@@ -103,12 +111,16 @@ class _ScientificBuilderScreenState extends State<ScientificBuilderScreen> {
 
   Future<void> _save() async {
     final draft = _preview;
-    if (_busy || draft?.draftJson == null || draft?.fingerprint == null) return;
+    final review = _localReview;
+    final intake = _localIntake;
+    if (_busy || draft?.draftJson == null || draft?.fingerprint == null ||
+        review == null || intake == null) return;
     setState(() { _busy = true; _error = null; });
     try {
-      final digest = await widget.storage.saveDraft(draft!.draftJson!,
-        reviewedFingerprint: draft.fingerprint!, now: DateTime.now());
+      final digest = await ScientificBuilderSession(widget.storage).archive(review, intake);
       if (mounted) setState(() => _saved = digest);
+    } on FormatException catch (err) {
+      if (mounted) setState(() => _error = err.message);
     } catch (_) {
       if (mounted) setState(() => _error = 'Archiviazione non riuscita.');
     } finally {
@@ -171,7 +183,7 @@ class _ScientificBuilderScreenState extends State<ScientificBuilderScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Scientific Workout Builder')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        const Text('Anteprima sperimentale: ipertrofia generale, adulti, nessuno storico verificato. Non è una valutazione medica. Dati locali non inclusi nel backup ordinario.'),
+        const Text('Anteprima sperimentale: ipertrofia generale, adulti, nessuno storico verificato. Non è una valutazione medica. Dati locali non inclusi nel backup ordinario. Compila prima il check-in di oggi; se manca una settimana completa di dati, il recupero longitudinale rimane non valutato.'),
         const SizedBox(height: 12),
         _choices('Hai almeno 18 anni?', _adult, yesNo, (v) => _adult = v),
         _choices('Non hai impedimenti noti all’allenamento con resistenze e non ti è stato indicato di evitarlo?', _clear, yesNo, (v) => _clear = v),
@@ -220,7 +232,8 @@ class _ScientificBuilderScreenState extends State<ScientificBuilderScreen> {
         Text('Esclusi: ${_excluded.join(", ")} · Conosciuti: ${_familiar.join(", ")}'),
         CheckboxListTile(key: const ValueKey('scientific-intake-confirm'),
           value: _confirmed, onChanged: _busy ? null : (v) => setState(() {
-            _confirmed = v == true; _preview = null; _saved = null;
+            _confirmed = v == true; _preview = null; _localReview = null;
+            _localIntake = null; _saved = null;
           }),
           title: const Text('Confermo dati e budget per una bozza non attiva, senza storico o specializzazione.')),
         if (_adult == false || _clear == false || _pain == true || _recovery == 'poor')
