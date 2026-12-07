@@ -30,6 +30,8 @@ const scientificEvidence = <String, ScientificEvidence>{
   'E37': ScientificEvidence("E37", "https://pubmed.ncbi.nlm.nih.gov/40276368/", "targeted_review", "12 articles; hip extension training can increase gluteus maximus.", "Does not rank exercises head to head; overlaps E24."),
   'E45': ScientificEvidence('E45', 'https://pubmed.ncbi.nlm.nih.gov/40082069/', 'abstract_checked_2026-12-07', '15 young men; 10 weeks within-person; matched resistance profiles, preacher and Bayesian cable curls showed similar muscle thickness changes', 'Small sample, ultrasound; does not disprove dumbbell-specific comparisons'),
   'E46': ScientificEvidence('E46', 'https://pubmed.ncbi.nlm.nih.gov/41379528/', 'abstract_checked_2026-12-07', 'Leg extension favored rectus femoris; squat favored vastus lateralis especially distal site', 'Abstract only; not a universal rank of exercises'),
+  'E15': ScientificEvidence('E15', 'https://pubmed.ncbi.nlm.nih.gov/21131862/', 'abstract_or_indexed_results_rechecked_2026-12-07_v07', 'Reduced training doses maintained adaptations under specific conditions; age differences matter.', 'No universally applicable maintenance fraction.'),
+  'E56': ScientificEvidence('E56', 'https://pubmed.ncbi.nlm.nih.gov/33629972/', 'abstract_or_indexed_results_rechecked_2026-12-07_v07', 'Narrative review: lower doses can maintain adaptations in some populations.', 'Sparse athlete-specific evidence; no universal maintenance percentage.'),
 };
 
 const scientificAccountingEvidence = 'E03';
