@@ -31,7 +31,7 @@ class LongitudinalVolumeTrial {
     }
     final rawReview = payload['mesocycle'];
     final review = const MesocycleIntelligence().review(rawReview);
-    if (review.auditSnapshot == null) {
+    if (review.auditFingerprint == null) {
       return VolumeTrialReview(review.status, reason: review.reason, mesocycle: review);
     }
     // review() has independently audited this exact prescription.
