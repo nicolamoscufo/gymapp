@@ -117,7 +117,7 @@ class _StrictParser {
     if (n is! num || !n.isFinite) fail('nonfinite JSON number');
     // Reject oversized integers that jsonDecode would silently round.
     if (!raw.contains(RegExp(r'[.eE]')) &&
-        (n is! int || n.abs() > 9007199254740991)) {
+        (n is! int || n < -9007199254740991 || n > 9007199254740991)) {
       fail('integer outside exact interoperable range');
     }
     return n;
