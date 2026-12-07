@@ -2,6 +2,7 @@ import 'package:sqflite/sqflite.dart';
 
 import 'integrity.dart';
 import 'prescription_audit.dart';
+import 'workout_observation_store.dart';
 
 /// Additive schema v4. No foreign keys into mutable legacy tables:
 /// legacy replaceScheduleState deletes and reinserts version rows.
@@ -9,6 +10,8 @@ import 'prescription_audit.dart';
 class ScientificPersistence {
   final Database db;
   const ScientificPersistence(this.db);
+
+  WorkoutObservationStore get observations => WorkoutObservationStore(db);
 
   static Future<void> createSchema(DatabaseExecutor db) async {
     await db.execute("""
@@ -199,6 +202,7 @@ class ScientificPersistence {
     await db.transaction((txn) async {
       await txn.delete('scientific_drafts');
       await txn.delete('scientific_daily_checkins');
+      await txn.delete('scientific_workout_observations');
     });
   }
 }
