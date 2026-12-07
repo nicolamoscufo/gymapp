@@ -15,10 +15,11 @@ class WorkoutObservationSource {
   final Map<String, Object?> exercise;
   final List<Map<String, Object?>> sets;
   final bool exactVersionLink;
+  final bool versionExerciseMatches;
 
   WorkoutObservationSource._(this.sessionId, this.exerciseId, this.fingerprint,
       Map<String, Object?> session, Map<String, Object?> exercise,
-      List<Map<String, Object?>> sets, this.exactVersionLink)
+      List<Map<String, Object?>> sets, this.exactVersionLink, this.versionExerciseMatches)
     : session = Map.unmodifiable(session),
       exercise = Map.unmodifiable(exercise),
       sets = List.unmodifiable(sets.map((s) => Map<String, Object?>.unmodifiable(s)));
@@ -123,16 +124,40 @@ class WorkoutObservationStore {
     final version = versions.isEmpty ? null : versions.single;
     final created = version == null ? null : DateTime.tryParse(version['created_at'] as String);
     final exact = created != null && !created.isAfter(start);
+    var matches = false;
+    if (exact) {
+      try {
+        final snapshot = StrictScientificJson.decode(version!['snapshot_json'] as String);
+        if (snapshot is Map && snapshot['id'] == session['schedule_id'] &&
+            snapshot['exercises'] is List && exercise['source_exercise_id'] != null) {
+          final rows = (snapshot['exercises'] as List).where((r) =>
+            r is Map && r['id'] == exercise['source_exercise_id']).toList();
+          const fields = {
+            'catalogId':'catalog_id', 'name':'name', 'equipment':'equipment',
+            'movementPattern':'movement_pattern', 'technique':'technique',
+            'targetMinReps':'target_min_reps', 'targetMaxReps':'target_max_reps',
+            'restSeconds':'rest_seconds', 'supersetGroup':'superset_group',
+          };
+          if (rows.length == 1) {
+            final row = rows.single as Map;
+            matches = fields.entries.every((e) =>
+              row.containsKey(e.key) && row[e.key] == exercise[e.value]);
+          }
+        }
+      } on FormatException {
+        // Old/incomplete snapshots remain recordable but not comparable.
+      }
+    }
     // Include the complete version snapshot in the digest, but never copy it
     // into the observation table or reveal it to a model.
     final fingerprint = _digest([session, exercise, sets, version]);
     return WorkoutObservationSource._(sessionId, exerciseId, fingerprint,
-      session, exercise, sets, exact);
+      session, exercise, sets, exact, matches);
   }
 
   static Map<String, Object?> _values(String raw) {
     final x = StrictScientificJson.decode(raw);
-    const keys = {'setup_id','resistance_mode','unit','rom','technique',
+    const keys = {'setup_id','resistance_mode','unit','load_basis','rom','technique',
       'comparable','pain'};
     if (x is! Map || x.length != keys.length || !x.keys.every(keys.contains)) {
       _fail('explicit observation fields required');
@@ -140,10 +165,14 @@ class WorkoutObservationStore {
     final setup = x['setup_id'];
     final mode = x['resistance_mode'];
     final unit = x['unit'];
+    final basis = x['load_basis'];
     if (setup is! String || setup.trim().isEmpty || setup.length > 256 ||
         !{'external','bodyweight','assisted','unknown'}.contains(mode) ||
         !{'kg','lb','none','unknown'}.contains(unit) ||
-        (mode == 'bodyweight' && unit != 'none') ||
+        !{'total','per_side','machine_display','not_applicable','unknown'}.contains(basis) ||
+        (mode == 'bodyweight' && (unit != 'none' || basis != 'not_applicable')) ||
+        (mode != 'bodyweight' && basis == 'not_applicable') ||
+        (mode == 'unknown' && basis != 'unknown') ||
         ((mode == 'external' || mode == 'assisted') && !{'kg','lb','unknown'}.contains(unit)) ||
         (mode == 'unknown' && unit != 'unknown') ||
         !{'consistent','changed','unknown'}.contains(x['rom']) ||
@@ -244,6 +273,7 @@ class WorkoutObservationStore {
       return blocked('distinct recent exposures required');
     }
     if (!x.exactVersionLink || !y.exactVersionLink ||
+        !x.versionExerciseMatches || !y.versionExerciseMatches ||
         x.session['schedule_version_id'] != y.session['schedule_version_id'] ||
         x.session['schedule_id'] != y.session['schedule_id']) {
       return blocked('same exact legacy version required');
@@ -259,12 +289,14 @@ class WorkoutObservationStore {
     for (final v in [av,bv]) {
       if (v['rom'] != 'consistent' || v['technique'] != 'consistent' ||
           v['comparable'] != 'yes' || v['resistance_mode'] != 'external' ||
-          !{'kg','lb'}.contains(v['unit'])) {
+          !{'kg','lb'}.contains(v['unit']) ||
+          !{'total','per_side','machine_display'}.contains(v['load_basis'])) {
         return blocked('comparable external-load protocol required');
       }
     }
-    if (av['setup_id'] != bv['setup_id'] || av['unit'] != bv['unit']) {
-      return blocked('setup or unit changed');
+    if (av['setup_id'] != bv['setup_id'] || av['unit'] != bv['unit'] ||
+        av['load_basis'] != bv['load_basis']) {
+      return blocked('setup, unit or load convention changed');
     }
     List<Map<String,Object?>> normal(WorkoutObservationSource s) =>
         s.sets.where((r) => r['set_type'] == 'normal').toList();
