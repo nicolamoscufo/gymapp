@@ -9,8 +9,10 @@ class ScientificEvidence {
   final String reviewStatus;
   final String finding;
   final String limitation;
+  /// Inherited source eligibility, not new independent validation.
+  final bool usable;
   const ScientificEvidence(this.id, this.url, this.reviewStatus,
-      this.finding, this.limitation);
+      this.finding, this.limitation, {this.usable = true});
 }
 
 const scientificEvidence = <String, ScientificEvidence>{
@@ -55,6 +57,55 @@ const scientificEvidence = <String, ScientificEvidence>{
   'E07': ScientificEvidence("E07", "https://pubmed.ncbi.nlm.nih.gov/35438660/", "abstract_or_indexed_results_rechecked_2026-12-07_v07", "Systematic exercise variation may contribute to regional growth.", "Keep exercises stable for monitoring progression; use purposeful variation."),
   'E08': ScientificEvidence("E08", "https://pubmed.ncbi.nlm.nih.gov/40570881/", "indexed_results_rechecked_2026-12-07_v09", "12 young-adult studies; small or trivial average site differences.", "Contrasts in mean length often small; not equivalent to every full vs partial ROM comparison."),
   'E34': ScientificEvidence("E34", "https://pmc.ncbi.nlm.nih.gov/articles/PMC12951042/", "full_text_sections_reviewed_2026-12-07_v07", "Narrative review highlights external torque in lengthened position.", "Mechanistic rationale not direct efficacy rating; no universal stretch rule."),
+  'E02': ScientificEvidence("E02", "https://doi.org/10.47206/ijsc.v1i1.81", "inherited_unrevalidated", "Position stand per popolazione atletica", "Guida pratica, non prova di ogni soglia; usare insieme a E01 e studi recenti"),
+  'E13': ScientificEvidence("E13", "https://pubmed.ncbi.nlm.nih.gov/32077380/", "abstract_or_indexed_results_rechecked_2026-12-07_v07", "Ordine favorisce soprattutto forza degli esercizi eseguiti per primi; vantaggio ipertrofico non chiaro", "Priorità anticipata per qualità della prestazione, non garanzia di crescita"),
+  'E16': ScientificEvidence("E16", "https://pubmed.ncbi.nlm.nih.gov/38274324/", "abstract_rechecked_2026-12-07", "Una settimana di interruzione non ha migliorato ipertrofia", "Deload reattivo, non obbligatorio per risensibilizzare; studio non equivalente a riduzione parziale"),
+  'E24': ScientificEvidence("E24", "https://pmc.ncbi.nlm.nih.gov/articles/PMC12018462/", "full_text_sections_reviewed_2026-12-07_v09", "Più esercizi possono indurre crescita glutea", "Usare opzioni multiarticolari ed estensione d'anca; verifica studi specifici e correzioni prima di regole più forti"),
+  'E25': ScientificEvidence("E25", "https://pubmed.ncbi.nlm.nih.gov/38513182/", "inherited_unrevalidated", "Misura singola non rappresenta necessariamente crescita dell'intero muscolo", "Vietare diagnosi di carenza regionale da sola foto o circonferenza"),
+  'E27': ScientificEvidence("E27", "https://pubmed.ncbi.nlm.nih.gov/30160627/", "targeted_review", "49 trained men, 6 weeks, 9/18/27 weekly biceps sets; mean thickness changes 4.3/9.5/5.4%, SD 7.9/11.8/6.3; no significant between-group differences.", "Frequency confounded; no universal optimum. Start from history, not 18 sets."),
+  'E30': ScientificEvidence("E30", "https://pubmed.ncbi.nlm.nih.gov/38595233/", "abstract_rechecked_2026-12-07", "Meta-analysis found no material advantage for either split when volume equated.", "Choose scheduling feasibility."),
+  'E31': ScientificEvidence("E31", "https://pubmed.ncbi.nlm.nih.gov/35044672/", "abstract_rechecked_2026-12-07", "Volume-equated meta-analysis comparing periodized/nonperiodized programs.", "Do not assume a complex schedule improves hypertrophy; strength outcomes separate."),
+  'E32': ScientificEvidence("E32", "https://doi.org/10.1007/s11332-025-01586-5", "indexed_results_rechecked_2026-12-07_v09", "Eight studies, long vs short partial ROM, ES 0.283 (CI 0.04–0.52).", "Mostly lower limb; comparator short partial, not full ROM. Abstract only (paywall)."),
+  'E33': ScientificEvidence("E33", "https://pubmed.ncbi.nlm.nih.gov/39959841/", "targeted_review", "30 trained adults, within-person, 8 weeks, upper-body full ROM vs lengthened partial: similar elbow flexor/extensor thickness changes, Bayes factors 0.16–0.3.", "Does not establish superiority for all muscles; full ROM remains default."),
+  'E35': ScientificEvidence("E35", "https://doi.org/10.1080/10833196.2025.2564026", "targeted_review", "Systematic review on factors affecting RIR accuracy.", "Full text inaccessible; do not encode quantitative calibration.", usable: false),
+  'E36': ScientificEvidence("E36", "https://pubmed.ncbi.nlm.nih.gov/40249908/", "targeted_review", "42 trained adults; failure vs 2 RIR in single-set routines, possible modest advantage in some hypertrophy outcomes; RIR accuracy differed by exercise.", "Not transferable to all multi-set routines."),
+  'E38': ScientificEvidence("E38", "https://pubmed.ncbi.nlm.nih.gov/31230110/", "targeted_review", "Longitudinal MRI study of lower limb volumes, including adductors.", "Abstract retrieval blocked on reopening; do not make exact depth superiority rule from this record alone.", usable: false),
+  'E39': ScientificEvidence("E39", "https://pubmed.ncbi.nlm.nih.gov/42842490/", "targeted_review", "Ten-week unilateral cable trial with MRI of gluteal regions.", "Full results inaccessible in this session; pending extraction, do not claim superiority.", usable: false),
+  'E40': ScientificEvidence("E40", "https://pmc.ncbi.nlm.nih.gov/articles/PMC13510307/", "full_text_sections_rechecked_2026-12-07_v010", "Acute EMG literature on pulling configurations.", "No direct longitudinal superiority established by the review. Use anatomy, label as inference.", usable: false),
+  'E41': ScientificEvidence("E41", "https://pubmed.ncbi.nlm.nih.gov/38288259/", "abstract_rechecked_2026-12-07_v010", "Acute thickness changes during exercises.", "Not longitudinal hypertrophy; cannot establish upper/lower abs growth superiority.", usable: false),
+  'E42': ScientificEvidence("E42", "https://doi.org/10.3389/fphys.2026.1987823", "targeted_review", "Correction exists for original hip thrust vs squat study.", "Keep direct comparison out of automated rules pending extraction of corrected outcome tables.", usable: false),
+  'E43': ScientificEvidence("E43", "https://pubmed.ncbi.nlm.nih.gov/39903375/", "targeted_review", "Similar estimated chronic adaptations, shorter session, higher perceived effort.", "Duplicate of E11; not independent evidence.", usable: false),
+  'E44': ScientificEvidence("E44", "https://doi.org/10.1007/s40279-026-02428-1", "targeted_review", "No consistently superior method for hypertrophy; risk of bias some concern/high.", "Duplicate of E10; no automatic hypertrophy bonus.", usable: false),
+  'E47': ScientificEvidence("E47", "https://doi.org/10.1186/s40798-023-00633-0", "abstract_checked_2026-12-07", "Expert agreement on reducing training stress for recovery", "Consensus not causal evidence or optimal deload dose"),
+  'E48': ScientificEvidence("E48", "https://pubmed.ncbi.nlm.nih.gov/41730991/", "abstract_checked_2026-12-07", "19 untrained young men, reduced volume/frequency in weeks 4 and 8", "Protocol-specific; abstract design checked; no effect-size claim used"),
+  'E49': ScientificEvidence("E49", "https://doi.org/10.1519/ssc.0000000000000929", "abstract_checked_2026-12-07", "Discusses multiple bodybuilding methods and limitations", "Narrative review, not independent causal confirmation"),
+  'E50': ScientificEvidence("E50", "https://pubmed.ncbi.nlm.nih.gov/37582807/", "abstract_checked_2026-12-07", "Meta-analysis: no detected hypertrophy difference between machine and free-weight training.", "Only five studies measured hypertrophy; not equivalence for every exercise."),
+  'E53': ScientificEvidence("E53", "https://doi.org/10.1519/ssc.0000000000000720", "indexed_description_only_2026-12-07", "Compares single- and multi-joint hypertrophy outcomes.", "Indexed description only; no quantitative result extracted; not used in rules.", usable: false),
+  'E55': ScientificEvidence("E55", "https://pubmed.ncbi.nlm.nih.gov/33312273/", "indexed_abstract_checked_2026-12-07", "Performance and subjective monitoring can inform resistance training regulation.", "Association with performance is not proof of hypertrophy or efficacy of our thresholds."),
+  'E57': ScientificEvidence("E57", "https://link.springer.com/article/10.1007/s42978-026-00387-7", "publisher_abstract_and_methods_excerpt_checked_2026-12-07", "27 trained men, 7-week comparison after 10-week training; 1.5x volume did not improve measured hypertrophy.", "Small male sample, high lower-body volume and specific sites."),
+  'E58': ScientificEvidence("E58", "https://pubmed.ncbi.nlm.nih.gov/43044063/", "abstract_checked_2026-12-07", "21 recreationally trained women; 2 vs 4 week set increases, no detected differences over 12 weeks.", "Within-subject quadriceps study; not proof of equivalence or optimal schedule."),
+  'E59': ScientificEvidence("E59", "https://pubmed.ncbi.nlm.nih.gov/41777276/", "duplicate_alternate_identifier", "Narrative review highlights interaction between muscle length and external torque.", "Unstructured review; no quantitative exercise ranking.", usable: false),
+  'E60': ScientificEvidence("E60", "https://pubmed.ncbi.nlm.nih.gov/33475986/", "indexed_abstract_checked_2026-12-07", "No clear general chronic advantage over traditional sets in comparisons.", "Heterogeneous cluster structures; no universal timing or efficacy conversion."),
+  'E61': ScientificEvidence("E61", "https://pubmed.ncbi.nlm.nih.gov/41945297/", "indexed_abstract_checked_2026-12-07", "Similar pooled muscle cross-sectional area versus constant load.", "Special equipment, heterogeneous protocols; no automatic prescription."),
+  'E62': ScientificEvidence("E62", "https://pubmed.ncbi.nlm.nih.gov/41055237/", "abstract_checked_2026-12-07", "297 randomized across 15 sites; small estimated differences between partial and full ROM over 12 weeks.", "Formal equivalence not established at adjusted alpha; estimated CSA and cluster design."),
+  'E63': ScientificEvidence("E63", "https://pubmed.ncbi.nlm.nih.gov/34881412/", "abstract_or_indexed_results_rechecked_2026-12-07_v07", "Greater acute fatigue when training to failure.", "Acute outcomes, not proof of hypertrophy or a universal recovery interval."),
+  'E64': ScientificEvidence("E64", "https://pubmed.ncbi.nlm.nih.gov/28965198/", "abstract_or_indexed_results_rechecked_2026-12-07_v07", "10 uomini allenati; recupero più lento dopo serie a cedimento.", "Bench e squat, protocolli specifici; non prescrivere 48 ore come requisito universale."),
+  'E65': ScientificEvidence("E65", "https://pubmed.ncbi.nlm.nih.gov/33440446/", "abstract_or_indexed_results_rechecked_2026-12-07_v07", "Studio randomizzato su 22 uomini deallenati con esercizi fissi o variati; misure regionali.", "Campione ridotto, non generalizzare a ogni coppia di esercizi o atleti avanzati."),
+  'E66': ScientificEvidence("E66", "https://doi.org/10.3389/fphys.2018.00725", "full_text_sections_reviewed_2026-12-07_v08", "12-week trial of consecutive versus spaced sessions; similar strength/body composition changes", "30 adults aged 21–35, noncompetitive; body composition not regional hypertrophy; not equivalence proof"),
+  'E67': ScientificEvidence("E67", "https://pubmed.ncbi.nlm.nih.gov/27682004/", "abstract_reviewed_2026-12-07_v08", "7-week study reported no significant between-group differences", "21 recreationally trained men, seven weeks; anthropometry and strength; not regional hypertrophy or equivalence"),
+  'E70': ScientificEvidence("E70", "https://doi.org/10.3389/fphys.2023.1279170", "full_text_sections_reviewed_2026-12-07_v08", "Squat and hip thrust produced similar measured gluteal growth; squat favored thigh growth", "9 weeks, novices; not proof of equivalence or generalized exercise ranking"),
+  'E71': ScientificEvidence("E71", "https://doi.org/10.1007/s11325-025-03413-0", "indexed_results_reviewed_2026-12-07_v08", "Sleep loss effects vary by exercise and context", "Strength outcome, heterogeneous protocols; no hypertrophy dose prescription"),
+  'E72': ScientificEvidence("E72", "https://pmc.ncbi.nlm.nih.gov/articles/PMC11869894/", "full_text_sections_reviewed_2026-12-07_v09", "29 studies: relative hypertrophy broadly comparable between sexes.", "Mixed measures and populations; highly trained and fiber-specific results uncertain. No sex-based dosing multiplier."),
+  'E73': ScientificEvidence("E73", "https://pubmed.ncbi.nlm.nih.gov/39405023/", "indexed_results_reviewed_2026-12-07_v09", "151 RCTs; low volume ranked favorably for lower-body hypertrophy and several function outcomes.", "Volume terciles across supervised studies, not exact set thresholds; network comparisons and population indirectness."),
+  'E74': ScientificEvidence("E74", "https://doi.org/10.1007/s42978-024-00299-4", "indexed_results_reviewed_2026-12-07_v09", "Within-person comparison of leg press/extension and calf variants in 30 young trained participants.", "Eight weeks; protocol-specific regional findings; straight-leg toe press is not every standing calf variant."),
+  'E76': ScientificEvidence("E76", "https://pubmed.ncbi.nlm.nih.gov/32702280/", "indexed_results_reviewed_2026-12-07_v09", "Age-associated differences in fiber hypertrophy in older adults.", "Fiber-level outcomes differ from whole-muscle outcomes; no individualized age multiplier."),
+  'E77': ScientificEvidence("E77", "https://pubmed.ncbi.nlm.nih.gov/27258300/", "abstract_rechecked_2026-12-07_v010", "Eight-week training increased latissimus muscle and fiber CSA in 18 novice subjects.", "Protein comparison, not exercise comparison; cannot rank pulls."),
+  'E78': ScientificEvidence("E78", "https://pubmed.ncbi.nlm.nih.gov/28795485/", "abstract_rechecked_2026-12-07_v010", "Ultrasound thickness correlated with MRI CSA in ten adults.", "Cross-sectional measurement pilot, no intervention, no exercise ranking."),
+  'E79': ScientificEvidence("E79", "https://pubmed.ncbi.nlm.nih.gov/41988507/", "full_text_sections_rechecked_2026-12-07_v010", "24 completers, untrained men, 10 weeks: similar changes when torque profile, elbow ROM and effort matched.", "Small sample, two ultrasound sites, not trained population or all curl variants."),
+  'E81': ScientificEvidence("E81", "https://www.mdpi.com/2411-5142/11/4/454", "full_text_sections_rechecked_2026-12-07_v010", "Narrative integration of volume, effort and autoregulation in trained adults.", "No quantitative pooling or formal risk-of-bias assessment; framework is not validated."),
+  'E82': ScientificEvidence("E82", "https://pubmed.ncbi.nlm.nih.gov/27253335/", "abstract_rechecked_2026-12-07_v010", "RCT 43 patients, 16 sessions; changes in rectus abdominis thickness reported.", "Clinical sample and mixed programs; not applicable to healthy bodybuilding exercise ranking."),
+  'E83': ScientificEvidence("E83", "https://www.mdpi.com/2076-3417/12/3/1593", "full_text_sections_rechecked_2026-12-07_v010", "17 RCTs; some direct evidence of wrist flexor hypertrophy after isometric ulnar deviation; elbow flexion is not wrist flexion.", "Sparse specific forearm interventions; no superiority comparison of wrist curl variants."),
+  'E84': ScientificEvidence("E84", "https://pubmed.ncbi.nlm.nih.gov/39593452/", "abstract_rechecked_2026-12-07_v010", "Exercise-specific acute activation of deltoid portions.", "EMG not longitudinal hypertrophy."),
 };
 
 const scientificAccountingEvidence = 'E03';
@@ -66,8 +117,10 @@ List<ScientificEvidence> resolveScientificEvidence(Iterable<String> ids) {
   final sorted = ids.toSet().toList()..sort();
   return List.unmodifiable([
     for (final id in sorted)
-      scientificEvidence[id] ??
-          (throw FormatException('Unknown scientific reference: $id')),
+      if (scientificEvidence[id]?.usable == true)
+        scientificEvidence[id]!
+      else
+        throw FormatException('Unknown or unusable scientific reference: $id'),
   ]);
 }
 
