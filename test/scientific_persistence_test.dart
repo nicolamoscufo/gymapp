@@ -147,7 +147,7 @@ void main() {
       databasePath: path);
     try {
       final s = await upgraded.scientific;
-      expect(await s.db.getVersion(), 4);
+      expect(await s.db.getVersion(), 5);
       expect(await upgraded.migrationComplete, isTrue);
       expect((await s.db.query('schedules')).single['id'], 'legacy');
       await s.saveDailyCheckin(jsonEncode(checkin()), localToday: today,
