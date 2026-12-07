@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymapp/exercise_catalog.dart';
 import 'package:gymapp/models/exercise.dart';
@@ -68,6 +70,16 @@ void main() {
   test('all exercise and general references resolve with limitations', () {
     expect(checkScientificEvidenceCoverage, returnsNormally);
     expect(scientificEvidence.length, 90);
+    expect(scientificEvidence.values.map((r) => r.url).toSet().length, 88);
+    final keys = scientificEvidence.keys.toList()..sort();
+    var checksum = 2166136261;
+    for (final id in keys) {
+      final r = scientificEvidence[id]!;
+      for (final b in utf8.encode('$id|${r.url}|${r.usable}\n')) {
+        checksum = ((checksum ^ b) * 16777619) & 0xffffffff;
+      }
+    }
+    expect(checksum, 0x14b95163);
     expect(scientificEvidence.values.where((r) => !r.usable).map((r) => r.id).toSet(),
         {'E35', 'E38', 'E39', 'E40', 'E41', 'E42', 'E43', 'E44', 'E53', 'E59'});
     for (final r in scientificEvidence.values.where((r) => !r.usable)) {
