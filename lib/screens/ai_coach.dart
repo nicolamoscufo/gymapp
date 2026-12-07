@@ -13,6 +13,7 @@ import '../ai_coach/ai_coach_models.dart';
 import '../ai_coach/ai_coach_user_profile.dart';
 import '../ai_coach/chat_conversation.dart';
 import '../ai_coach/local_ai_coach_service.dart';
+import '../ai_coach/scientific_coach_service.dart';
 import '../models/body_log.dart';
 import '../models/schedule.dart';
 import '../models/schedule_version.dart';
@@ -444,6 +445,27 @@ class _AiCoachScreenState extends State<AiCoachScreen> {
     }
 
     try {
+      if (scientificPreviewEnabled &&
+          (text == '/science' || text.startsWith('/science '))) {
+        final response = userMessage.hasImages
+            ? 'Scientific Core: le immagini non sono supportate da questo percorso di sola lettura.'
+            : await ScientificCoachService(engine: widget.service.engine).respond(
+                query: text.substring('/science'.length),
+                history: widget.history,
+                versions: _liveScheduleVersions,
+              );
+        final finalConversation = conversation.copyWith(
+          messages: [...updatedMessages, ChatMessage(role: 'assistant', content: response)],
+        );
+        if (!mounted) return;
+        setState(() {
+          _conversation = finalConversation;
+          _isRunning = false;
+        });
+        _scrollToBottom();
+        await _saveAndRefresh(finalConversation);
+        return; // Never send a scientific preview into program mutation routing.
+      }
       if (text.isNotEmpty) {
         final programResult = await widget.programConversationCoordinator
             .handle(
@@ -756,6 +778,18 @@ class _AiCoachScreenState extends State<AiCoachScreen> {
       appBar: AppBar(
         title: Text(_conversation.title, overflow: TextOverflow.ellipsis),
         actions: [
+          if (scientificPreviewEnabled && _isModelInstalled)
+            IconButton(
+              key: const ValueKey('ai-scientific-preview'),
+              icon: const Icon(Icons.science_outlined),
+              tooltip: 'Scientific Core (sperimentale, sola lettura)',
+              onPressed: _isRunning ? null : () {
+                _textController.text = '/science ';
+                _textController.selection = TextSelection.collapsed(
+                  offset: _textController.text.length,
+                );
+              },
+            ),
           if (_isModelInstalled)
             IconButton(
               key: const ValueKey('ai-plan-actions'),
