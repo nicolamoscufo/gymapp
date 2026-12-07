@@ -11,6 +11,7 @@ import '../scientific_core/scientific_draft_gateway.dart';
 import '../scientific_core/scientific_builder_session.dart';
 import '../scientific_core/scientific_intake.dart';
 import '../scientific_core/scientific_persistence.dart';
+import 'scientific_archive_screen.dart';
 
 Future<void> showScientificBuilder(BuildContext context) async {
   try {
@@ -181,7 +182,16 @@ class _ScientificBuilderScreenState extends State<ScientificBuilderScreen> {
       q.isNotEmpty && (e.id.contains(q) || e.name.toLowerCase().contains(q))).toList();
     const yesNo = {true: 'Sì', false: 'No'};
     return Scaffold(
-      appBar: AppBar(title: const Text('Scientific Workout Builder')),
+      appBar: AppBar(title: const Text('Scientific Workout Builder'), actions: [
+        IconButton(icon: const Icon(Icons.archive_outlined),
+          tooltip: 'Archivio scientifico',
+          onPressed: _busy ? null : () async {
+            await Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => ScientificArchiveScreen(storage: widget.storage),
+            ));
+            if (mounted) _edit(() {});
+          }),
+      ]),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         const Text('Anteprima sperimentale: ipertrofia generale, adulti, nessuno storico verificato. Non è una valutazione medica. Dati locali non inclusi nel backup ordinario. Compila prima il check-in di oggi; se manca una settimana completa di dati, il recupero longitudinale rimane non valutato.'),
         const SizedBox(height: 12),
