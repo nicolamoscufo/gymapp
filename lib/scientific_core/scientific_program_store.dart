@@ -69,6 +69,7 @@ class ScientificProgramStore {
         draft_fingerprint TEXT NOT NULL REFERENCES scientific_drafts(fingerprint) ON DELETE RESTRICT,
         manifest_json TEXT NOT NULL,
         manifest_fingerprint TEXT NOT NULL CHECK(length(manifest_fingerprint) = 64),
+        revision_fingerprint TEXT NOT NULL CHECK(length(revision_fingerprint) = 64),
         created_at TEXT NOT NULL,
         state TEXT NOT NULL CHECK(state = 'staged_review_required')
       )
@@ -176,7 +177,12 @@ class ScientificProgramStore {
     final raw = r['manifest_json'] as String;
     final draft = r['draft_fingerprint'] as String;
     final audit = await _draft(txn,draft);
-    if (r['state'] != 'staged_review_required' ||
+    final expected = _hash('gymapp-program-revision:v1', [
+      id, r['parent_id'], r['restored_from'], draft,
+      r['manifest_fingerprint'], r['created_at'], r['state'],
+    ]);
+    if (r['revision_fingerprint'] != expected ||
+        r['state'] != 'staged_review_required' ||
         r['manifest_fingerprint'] != _hash('gymapp-program-manifest:v1',raw) ||
         raw != _manifest(audit)) {
       throw StateError('revision or variant integrity changed');
@@ -250,11 +256,17 @@ class ScientificProgramStore {
       final rng = Random.secure();
       final id = 'scientific-program-${List.generate(16, (_) => rng.nextInt(256).toRadixString(16).padLeft(2,'0')).join()}';
       final manifestDigest = _hash('gymapp-program-manifest:v1',current._manifest);
+      final createdAt = now.toUtc().toIso8601String();
+      const state = 'staged_review_required';
+      final revisionDigest = _hash('gymapp-program-revision:v1', [
+        id, current.expectedHead, current.restoreFrom, current.draftFingerprint,
+        manifestDigest, createdAt, state,
+      ]);
       await txn.insert('scientific_program_revisions',{
         'id':id,'parent_id':current.expectedHead,'restored_from':current.restoreFrom,
         'draft_fingerprint':current.draftFingerprint,
         'manifest_json':current._manifest,'manifest_fingerprint':manifestDigest,
-        'created_at':now.toUtc().toIso8601String(),'state':'staged_review_required',
+        'revision_fingerprint':revisionDigest, 'created_at':createdAt,'state':state,
       });
       // A failure in post-insert validation aborts the same transaction.
       return _read(txn,id);
