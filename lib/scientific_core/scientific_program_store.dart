@@ -207,6 +207,14 @@ class ScientificProgramStore {
       r['manifest_fingerprint'] as String,raw);
   }
 
+  /// Transaction-aware validation for scientific backup restore. Does not write.
+  Future<void> validateJournal(DatabaseExecutor txn) async {
+    final rows = await txn.query('scientific_program_revisions', columns:['id'], orderBy:'sequence ASC');
+    for (final row in rows) {
+      await _read(txn,row['id'] as String);
+    }
+  }
+
   Future<ScientificProgramRevision> read(String id) =>
     db.transaction((txn)=>_read(txn,id));
 
