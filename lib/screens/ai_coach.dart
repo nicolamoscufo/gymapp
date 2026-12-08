@@ -404,6 +404,57 @@ class _AiCoachScreenState extends State<AiCoachScreen> {
     });
   }
 
+  /// Scientific results can contain sensitive local observations. Show them
+  /// outside the ordinary chat transcript, without storing or replaying them.
+  Future<void> _showScientificPreview(String query, bool hasImages) async {
+    setState(() {
+      _textController.clear();
+      _pendingImages = [];
+      _isRunning = true;
+      _errorMessage = null;
+    });
+    final managedInstaller = _managedModelInstaller;
+    try {
+      if (!hasImages && managedInstaller != null) {
+        await managedInstaller.markInferenceStarted();
+      }
+      final response = hasImages
+          ? 'Scientific Core: le immagini non sono supportate da questo percorso di sola lettura.'
+          : await ScientificCoachService(engine: widget.service.engine,
+              storageLoader: AppDataStore.openScientificStorage).respond(
+              query: query, history: widget.history,
+              versions: _liveScheduleVersions,
+            );
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          title: const Text('Consultazione scientifica locale'),
+          content: SingleChildScrollView(child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Risultato temporaneo: non viene salvato nella cronologia della chat.'),
+              const SizedBox(height: 12),
+              SelectableText(response),
+            ],
+          )),
+          actions: [TextButton(onPressed: () => Navigator.pop(dialog),
+            child: const Text('Chiudi'))],
+        ),
+      );
+    } catch (_) {
+      if (mounted) {
+        setState(() => _errorMessage = 'Consultazione scientifica non disponibile.');
+      }
+    } finally {
+      if (!hasImages && managedInstaller != null) {
+        await managedInstaller.markInferenceFinished();
+      }
+      if (mounted) setState(() => _isRunning = false);
+    }
+  }
+
   Future<void> _sendMessage() async {
     final text = _textController.text.trim();
     final hasText = text.isNotEmpty;
@@ -416,6 +467,15 @@ class _AiCoachScreenState extends State<AiCoachScreen> {
         () => _errorMessage =
             'Download ${widget.modelInstaller.modelName} before using the AI coach.',
       );
+      return;
+    }
+
+    if (isScientificPreviewQuery(text)) {
+      if (!scientificPreviewEnabled) {
+        setState(() => _errorMessage = 'Scientific Core non abilitato in questa build.');
+        return;
+      }
+      await _showScientificPreview(text.substring('/science'.length), hasImages);
       return;
     }
 
@@ -451,28 +511,6 @@ class _AiCoachScreenState extends State<AiCoachScreen> {
     }
 
     try {
-      if (scientificPreviewEnabled &&
-          (text == '/science' || text.startsWith('/science '))) {
-        final response = userMessage.hasImages
-            ? 'Scientific Core: le immagini non sono supportate da questo percorso di sola lettura.'
-            : await ScientificCoachService(engine: widget.service.engine,
-                storageLoader: AppDataStore.openScientificStorage).respond(
-                query: text.substring('/science'.length),
-                history: widget.history,
-                versions: _liveScheduleVersions,
-              );
-        final finalConversation = conversation.copyWith(
-          messages: [...updatedMessages, ChatMessage(role: 'assistant', content: response)],
-        );
-        if (!mounted) return;
-        setState(() {
-          _conversation = finalConversation;
-          _isRunning = false;
-        });
-        _scrollToBottom();
-        await _saveAndRefresh(finalConversation);
-        return; // Never send a scientific preview into program mutation routing.
-      }
       if (text.isNotEmpty) {
         final programResult = await widget.programConversationCoordinator
             .handle(

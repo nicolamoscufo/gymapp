@@ -6,6 +6,8 @@ on:
       - 'lib/scientific_core/**'
       - 'benchmarks/scientific_arena/**'
       - 'lib/ai_coach/scientific_coach_service.dart'
+      - 'lib/ai_coach/chat_conversation.dart'
+      - 'lib/ai_coach/local_ai_coach_service.dart'
       - 'lib/screens/ai_coach.dart'
       - 'lib/screens/scientific_checkin_dialog.dart'
       - 'lib/screens/scientific_builder_screen.dart'
@@ -40,5 +42,5 @@ jobs:
       - run: python benchmarks/scientific_arena/review.py check
       - run: python -m unittest discover -s benchmarks/scientific_arena -v
       - run: flutter pub get
-      - run: flutter analyze --fatal-infos lib/scientific_core lib/ai_coach/scientific_coach_service.dart lib/screens/scientific_checkin_dialog.dart lib/screens/scientific_builder_screen.dart lib/screens/scientific_archive_screen.dart lib/screens/scientific_observation_screen.dart lib/screens/scientific_catalog_review_screen.dart lib/screens/scientific_program_screen.dart lib/screens/scientific_specialization_screen.dart lib/local_sqlite_store.dart lib/app_data_store.dart lib/active_workout_session_builder.dart test/scientific_*_test.dart
+      - run: flutter analyze --fatal-infos lib/scientific_core lib/ai_coach/scientific_coach_service.dart lib/ai_coach/chat_conversation.dart lib/ai_coach/local_ai_coach_service.dart lib/screens/scientific_checkin_dialog.dart lib/screens/scientific_builder_screen.dart lib/screens/scientific_archive_screen.dart lib/screens/scientific_observation_screen.dart lib/screens/scientific_catalog_review_screen.dart lib/screens/scientific_program_screen.dart lib/screens/scientific_specialization_screen.dart lib/local_sqlite_store.dart lib/app_data_store.dart lib/active_workout_session_builder.dart test/scientific_*_test.dart
       - run: flutter test test/scientific_*_test.dart

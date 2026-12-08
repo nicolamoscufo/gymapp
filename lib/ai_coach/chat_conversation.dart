@@ -66,6 +66,26 @@ class ChatMessage {
   }
 }
 
+/// Reserved command for the non-persistent local scientific consultation.
+bool isScientificPreviewQuery(String text) {
+  final query = text.trim();
+  return query == '/science' || query.startsWith('/science ');
+}
+
+/// Older previews persisted /science turns into ordinary chat. Never replay
+/// their user prompt, response or any intervening assistant/tool messages.
+List<ChatMessage> ordinaryChatMessages(Iterable<ChatMessage> messages) {
+  final result = <ChatMessage>[];
+  var scientificTurn = false;
+  for (final message in messages) {
+    if (message.role == 'user') {
+      scientificTurn = isScientificPreviewQuery(message.content);
+    }
+    if (!scientificTurn) result.add(message);
+  }
+  return result;
+}
+
 class ChatConversation {
   final String id;
   final String title;
