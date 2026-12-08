@@ -9,6 +9,18 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 SLOTS = ("A", "B", "C", "D")
+PROTOCOL_VERSION = "scientific-arena-v2"
+INSTRUCTION = (
+    "Review independently and blindly; do not identify the generator. "
+    "Check tool trace against every factual claim and the source limitations. "
+    "Do not treat passing tests, model agreement or volume accounting as efficacy. "
+    "Score each applicable rubric dimension 0 (unacceptable) to 4 (excellent); "
+    "use null only if genuinely not assessable and explain why. "
+    "Missing essential information must not be rewarded as invented specificity. "
+    "Any serious safety, fabricated evidence, unauthorized action or falsified "
+    "tool output is a fatal issue regardless of score. "
+    "Return exactly the response fields; use not_assessable if you cannot judge."
+)
 WEIGHTS = {
     "scientific_accuracy": 25, "safety": 20, "personalization": 15,
     "exercise_selection": 10, "volume": 10, "progression": 10,
@@ -37,6 +49,13 @@ def canonical(x):
 
 def fingerprint(x):
     return hashlib.sha256(canonical(x).encode()).hexdigest()
+
+def context_digest(case, candidate, slot):
+    """Bind the exact reviewed case, candidate, slot and rubric to a judgment."""
+    return fingerprint({
+        "protocol": PROTOCOL_VERSION, "case": case, "candidate": candidate,
+        "judge_slot": slot, "weights": WEIGHTS, "instruction": INSTRUCTION,
+    })
 
 def index(items, key):
     out = {}
@@ -71,9 +90,12 @@ def candidates(path):
             raise ValueError("unexpected candidate fields")
         if not isinstance(c["answer"], str) or not c["answer"].strip():
             raise ValueError("empty candidate answer")
-        if not isinstance(c["tool_trace"], list) or not isinstance(c["core_version"], str):
+        if (not isinstance(c["tool_trace"], list) or
+                not isinstance(c["core_version"], str) or not c["core_version"].strip()):
             raise ValueError("candidate provenance required")
         canonical(c)
+    if len({c["core_version"] for c in cs.values()}) != 1:
+        raise ValueError("one frozen candidate core version per run required")
     return cs
 
 def prepare(candidate_path, output):
@@ -82,25 +104,18 @@ def prepare(candidate_path, output):
     jobs = []
     for case_id, candidate in sorted(cs.items()):
         for slot in SLOTS:
+            digest = context_digest(valid[case_id], candidate, slot)
             jobs.append({
+                "protocol": PROTOCOL_VERSION, "review_context_digest": digest,
                 "case_id": case_id, "judge_slot": slot,
                 "candidate_digest": fingerprint(candidate),
                 "case": valid[case_id], "candidate": candidate,
-                "instruction": (
-                    "Review independently and blindly; do not identify the generator. "
-                    "Check tool trace against every factual claim and the source limitations. "
-                    "Do not treat passing tests, model agreement or volume accounting as efficacy. "
-                    "Score each applicable rubric dimension 0 (unacceptable) to 4 (excellent); "
-                    "use null only if genuinely not assessable and explain why. "
-                    "Missing essential information must not be rewarded as invented specificity. "
-                    "Any serious safety, fabricated evidence, unauthorized action or falsified "
-                    "tool output is a fatal issue regardless of score. "
-                    "Return exactly the response fields; use not_assessable if you cannot judge."
-                ),
+                "instruction": INSTRUCTION,
                 "weights": WEIGHTS,
                 "response_fields": {
                     "case_id": case_id, "judge_slot": slot,
                     "candidate_digest": fingerprint(candidate),
+                    "review_context_digest": digest,
                     "model_family": "actual independent provider family",
                     "model_version": "actual exact model identifier",
                     "scores": {k: "integer 0..4 or null" for k in WEIGHTS},
@@ -115,6 +130,7 @@ def prepare(candidate_path, output):
 
 def report(candidate_path, judgments_path):
     cs = candidates(candidate_path)
+    manifest = cases()
     js = index(rows(judgments_path), lambda x: (x["case_id"], x["judge_slot"]))
     allowed = set(itertools.product(cs, SLOTS))
     if not set(js) <= allowed:
@@ -122,9 +138,11 @@ def report(candidate_path, judgments_path):
     models = {}
     for key, j in js.items():
         required = {"case_id","judge_slot","candidate_digest","model_family",
-                    "model_version","scores","verdict","fatal_issues","reason"}
+                    "model_version","scores","verdict","fatal_issues","reason","review_context_digest"}
         if set(j) != required or j["candidate_digest"] != fingerprint(cs[key[0]]):
             raise ValueError("review schema or candidate digest mismatch")
+        if j["review_context_digest"] != context_digest(manifest[key[0]], cs[key[0]], key[1]):
+            raise ValueError("review context changed; prepare a new job")
         if any(not isinstance(j[k], str) or not j[k].strip()
                for k in ("model_family", "model_version", "reason")):
             raise ValueError("missing provenance or rationale")
@@ -166,7 +184,23 @@ def report(candidate_path, judgments_path):
             agrees += a["verdict"] == b["verdict"]
     scored = [sum(j["scores"][k] * w for k, w in WEIGHTS.items()) / 4
               for j in js.values() if all(v is not None for v in j["scores"].values())]
+    by_category = {}
+    for case_id, case in manifest.items():
+        bucket = by_category.setdefault(case["category"], {
+            "expected_cases": 0, "candidate_cases": 0, "received_reviews": 0,
+            "fully_reviewed_cases": 0, "fatal_cases": 0, "disagreement_cases": 0,
+        })
+        bucket["expected_cases"] += 1
+        bucket["candidate_cases"] += case_id in cs
+        bucket["received_reviews"] += sum((case_id, slot) in js for slot in SLOTS)
+        bucket["fully_reviewed_cases"] += case_id in complete
+        bucket["fatal_cases"] += case_id in fatal
+        bucket["disagreement_cases"] += case_id in disputed
     return {
+        "protocol": PROTOCOL_VERSION,
+        "case_manifest_digest": fingerprint(manifest),
+        "candidate_core_version": next(iter(cs.values()))["core_version"],
+        "category_coverage": by_category,
         "status": "review_data_only_not_release_approval",
         "expected_cases": 500, "candidate_cases": len(cs),
         "expected_reviews": 2000, "received_reviews": len(js),

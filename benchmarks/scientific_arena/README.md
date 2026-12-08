@@ -1,5 +1,7 @@
 # Scientific Arena — independent review protocol (not executed)
 
+Protocol v2 binds each judgment to the frozen case, candidate, rubric, instruction and judge slot via a SHA-256 review-context digest. Prior protocol-v1 judgments must be re-prepared and independently re-run; there were no real v1 judgments. One nonblank candidate core version is required per run.
+
 500 synthetic requests, 12 categories, no real health or workout data. The cases
 are behavioral scenarios with required checks, not a clinically validated dataset.
 The expected 2,000 first-round reviews require four **different** model families
@@ -19,7 +21,7 @@ model calls or fabricated judgments are included.
    judges' answers to the other judges in round one.
 4. Save the actual structured response fields in `judgments.jsonl` and run
    `python benchmarks/scientific_arena/review.py report candidates.jsonl judgments.jsonl`.
-   The reporter checks schema, duplicate case/slot, digest, family diversity,
+   The reporter checks schema, duplicate case/slot, digest, family diversity, exact review-context digest, category-level coverage,
    fatal issues, missing coverage and pairwise exact verdict agreement.
 5. Investigate every fatal issue, missing result, and disagreement against the
    actual publication and tool trace. Repeat on a frozen corrected version.

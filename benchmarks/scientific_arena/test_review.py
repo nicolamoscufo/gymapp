@@ -23,6 +23,7 @@ class ArenaTests(unittest.TestCase):
         return {
             "case_id": "S001", "judge_slot": slot,
             "candidate_digest": review.fingerprint(self.candidate),
+            "review_context_digest": review.context_digest(review.cases()["S001"], self.candidate, slot),
             "model_family": "TEST-FAMILY-" + slot, "model_version": "fake-unit-test",
             "scores": {k: 3 for k in review.WEIGHTS},
             "verdict": "accept_for_review", "fatal_issues": [],
@@ -68,6 +69,8 @@ class ArenaTests(unittest.TestCase):
         for i, bad in enumerate([
             [self.judge("A"), self.judge("A")],
             [self.judge("A", candidate_digest="bad")],
+            [self.judge("A", review_context_digest="bad")],
+            [self.judge("A", review_context_digest=self.judge("B")["review_context_digest"])],
             [self.judge("A", verdict="accept_for_review", fatal_issues=["fatal"])],
             [self.judge("A", scores={k: True for k in review.WEIGHTS})],
             [self.judge("A"), self.judge("B", model_family="TEST-FAMILY-A")],
@@ -77,6 +80,36 @@ class ArenaTests(unittest.TestCase):
             review.write(path, bad)
             with self.assertRaises(ValueError):
                 review.report(self.candidates, path)
+
+    def test_context_is_bound_to_case_and_slot(self):
+        c = review.cases()["S001"]
+        digest = review.context_digest(c, self.candidate, "A")
+        self.assertNotEqual(digest, review.context_digest(c, self.candidate, "B"))
+        self.assertNotEqual(digest, review.context_digest(
+            {**c, "required_checks": ["modified"]}, self.candidate, "A"))
+        output = self.root / "jobs.jsonl"
+        review.prepare(self.candidates, output)
+        job = review.rows(output)[0]
+        self.assertEqual(job["review_context_digest"], digest)
+        self.assertEqual(job["response_fields"]["review_context_digest"], digest)
+
+    def test_mixed_or_blank_core_versions_are_rejected(self):
+        for i, version in enumerate(["other", " "]):
+            path = self.root / f"version{i}.jsonl"
+            review.write(path, [self.candidate,
+                {**self.candidate, "case_id": "S002", "core_version": version}])
+            with self.assertRaises(ValueError):
+                review.candidates(path)
+
+    def test_category_coverage_counts_missing_cases(self):
+        review.write(self.judgments, [self.judge("A")])
+        r = review.report(self.candidates, self.judgments)
+        coverage = r["category_coverage"]
+        self.assertEqual(sum(v["expected_cases"] for v in coverage.values()), 500)
+        self.assertEqual(sum(v["candidate_cases"] for v in coverage.values()), 1)
+        self.assertEqual(sum(v["received_reviews"] for v in coverage.values()), 1)
+        self.assertEqual(sum(v["fully_reviewed_cases"] for v in coverage.values()), 0)
+        self.assertEqual(r["candidate_core_version"], "test")
 
     def test_strict_json_and_no_overwrite(self):
         p = self.root / "duplicate.jsonl"
