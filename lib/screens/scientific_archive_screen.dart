@@ -13,6 +13,7 @@ import '../scientific_core/integrity.dart';
 import '../scientific_core/catalog.dart';
 import '../scientific_core/scientific_persistence.dart';
 import 'scientific_program_screen.dart';
+import 'scientific_specialization_screen.dart';
 
 /// Local archival only. Never reconstructs or activates a legacy schedule.
 class ScientificArchiveScreen extends StatefulWidget {
@@ -216,6 +217,9 @@ class _ScientificArchiveScreenState extends State<ScientificArchiveScreen> {
                   () => _remove(digest: r['fingerprint'] as String)),
             ),
           const Divider(),
+          OutlinedButton(key: const ValueKey('scientific-specialization-review'),
+            onPressed: _busy ? null : () => showScientificSpecialization(context, widget.storage),
+            child: const Text('Specializzazione · verifica prerequisiti')),
           OutlinedButton(onPressed:_busy ? null : ()=>_backup(restore:false),
             child:const Text('Esporta backup scientifico')),
           OutlinedButton(onPressed:_busy ? null : ()=>_backup(restore:true),
