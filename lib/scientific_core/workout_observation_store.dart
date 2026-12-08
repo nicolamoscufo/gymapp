@@ -103,10 +103,14 @@ class WorkoutObservationStore {
     final exercises = await db.query('workout_exercises',
       columns: ['id','session_id','position','source_exercise_id','catalog_id',
         'name','equipment','movement_pattern','technique','superset_group',
-        'target_min_reps','target_max_reps','rest_seconds'],
+        'target_min_reps','target_max_reps','rest_seconds','scientific_binding_json'],
       where: 'id = ? AND session_id = ?', whereArgs: [exerciseId, sessionId]);
     if (exercises.isEmpty) return null;
-    final exercise = exercises.single;
+    final exercise = Map<String,Object?>.of(exercises.single);
+    // Preserve the v1 source fingerprint for ordinary historical workouts.
+    if (exercise['scientific_binding_json'] == null) {
+      exercise.remove('scientific_binding_json');
+    }
     final sets = await db.query('exercise_sets',
       columns: ['id','position','weight','reps','is_completed','set_type','rir','rpe'],
       where: 'workout_exercise_id = ?', whereArgs: [exerciseId],
@@ -277,6 +281,11 @@ class WorkoutObservationStore {
         x.session['schedule_version_id'] != y.session['schedule_version_id'] ||
         x.session['schedule_id'] != y.session['schedule_id']) {
       return blocked('same exact legacy version required');
+    }
+    if (x.exercise['scientific_binding_json'] != null || y.exercise['scientific_binding_json'] != null ||
+        (x.exercise['catalog_id'] as String? ?? '').startsWith('scientific-v013-') ||
+        (y.exercise['catalog_id'] as String? ?? '').startsWith('scientific-v013-')) {
+      return blocked('scientific activation and historical binding not verified');
     }
     for (final k in ['source_exercise_id','catalog_id','name','equipment',
       'movement_pattern','target_min_reps','target_max_reps','rest_seconds']) {
