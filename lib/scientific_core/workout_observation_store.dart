@@ -210,6 +210,9 @@ class WorkoutObservationStore {
     }
   }
 
+  /// Validate record syntax without claiming the historical source exists.
+  static void validateStoredValues(String raw) { _values(raw); }
+
   Future<WorkoutObservation> read(String sessionId, String exerciseId, {
     required DateTime now,
   }) => db.transaction((txn) => _read(txn, sessionId, exerciseId, now));
