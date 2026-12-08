@@ -455,7 +455,8 @@ class _AiCoachScreenState extends State<AiCoachScreen> {
           (text == '/science' || text.startsWith('/science '))) {
         final response = userMessage.hasImages
             ? 'Scientific Core: le immagini non sono supportate da questo percorso di sola lettura.'
-            : await ScientificCoachService(engine: widget.service.engine).respond(
+            : await ScientificCoachService(engine: widget.service.engine,
+                storageLoader: AppDataStore.openScientificStorage).respond(
                 query: text.substring('/science'.length),
                 history: widget.history,
                 versions: _liveScheduleVersions,
