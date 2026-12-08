@@ -20,7 +20,7 @@ Record exact device/OS/ABI, APK hash, build commit, model version, backend, and 
 2. Check blank intake, explicit agreement, missing check-in veto, symptoms veto, stale revision, immutable staged revisions, rollback, backup restore into an empty archive, and scientific-only deletion. Confirm ordinary workouts remain unchanged.
 3. Exercise no-model, no-network and installed Gemma flows; confirm no check-ins/workout records reach model selection, no hallucinated mutations, invalid JSON blocked, and no new permissions or network calls attributable to scientific review.
 4. Run synthetic optimizer benchmark cold and warm; separately record real Gemma first-token latency, decode throughput, peak memory, battery/thermal behavior, responsiveness, and failure cases. Never report CI host timings as phone timings.
-5. Check native package identity, background/foreground app transitions, process death, backup selection/cancellation, device orientation, dark mode and accessibility. Confirm archive deletion does not claim secure erasure or erase local chat.
+5. Check native package identity, background/foreground app transitions, process death, backup selection/cancellation, device orientation, dark mode and accessibility. Confirm new /science results are ephemeral and excluded from ordinary chat, legacy /science turns are not replayed, and archive deletion does not claim secure erasure or erase older local chat.
 6. Verify scientific variants cannot enter active workouts, progression or normal schedule persistence through an unapproved path; reject forged or stale row bindings.
 
 ## Required independent evidence (not supplied)
