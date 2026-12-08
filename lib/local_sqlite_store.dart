@@ -8,6 +8,7 @@ import 'models/schedule.dart';
 import 'models/schedule_version.dart';
 import 'models/workout.dart';
 import 'scientific_core/scientific_persistence.dart';
+import 'scientific_core/scientific_program_store.dart';
 import 'scientific_core/workout_observation_store.dart';
 
 class LocalSqliteStore {
@@ -26,7 +27,7 @@ class LocalSqliteStore {
     final database = await _factory.openDatabase(
       path,
       options: OpenDatabaseOptions(
-        version: 5,
+        version: 6,
         onConfigure: (db) async {
           await db.execute('PRAGMA foreign_keys = ON');
         },
@@ -209,6 +210,7 @@ class LocalSqliteStore {
     );
     await ScientificPersistence.createSchema(db);
     await WorkoutObservationStore.createSchema(db);
+    await ScientificProgramStore.createSchema(db);
   }
 
   Future<void> _upgradeSchema(
@@ -255,6 +257,9 @@ class LocalSqliteStore {
     }
     if (oldVersion < 5) {
       await WorkoutObservationStore.createSchema(db);
+    }
+    if (oldVersion < 6) {
+      await ScientificProgramStore.createSchema(db);
     }
   }
 
