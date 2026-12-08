@@ -201,6 +201,8 @@ void main() {
     final path = '${dir.path}/legacy.db';
     final legacy = await databaseFactoryFfi.openDatabase(path,
       options:OpenDatabaseOptions(version:5,onCreate:(db,_) async {
+        await db.execute('CREATE TABLE schedule_exercises (id TEXT PRIMARY KEY)');
+        await db.execute('CREATE TABLE workout_exercises (id TEXT PRIMARY KEY)');
         await ScientificPersistence.createSchema(db);
         await WorkoutObservationStore.createSchema(db);
       }));
@@ -211,7 +213,7 @@ void main() {
     final migrated = LocalSqliteStore(factoryOverride:databaseFactoryFfi,databasePath:path);
     try {
       final s = await migrated.scientific;
-      expect(await s.db.getVersion(),6);
+      expect(await s.db.getVersion(),7);
       expect(await s.listDrafts(),hasLength(1));
       expect(await s.programs([]).history(),isEmpty);
     } finally {
