@@ -10,6 +10,7 @@ import 'models/schedule.dart';
 import 'models/schedule_version.dart';
 import 'models/workout.dart';
 import 'schedule_version_history.dart';
+import 'scientific_core/scientific_persistence.dart';
 
 class AppDataKeys {
   static const schedules = 'schedules';
@@ -58,6 +59,14 @@ class AppDataStore {
   }
 
   static LocalSqliteStore get _sqliteStore => _sqlite ??= LocalSqliteStore();
+
+  /// Experimental local scientific storage: fail closed on unsupported platforms
+  /// and database errors, never fall back to SharedPreferences.
+  static Future<ScientificPersistence> openScientificStorage() async {
+    if (!_sqliteSupported) throw UnsupportedError('Scientific storage requires SQLite');
+    await _ensureSqliteMigration();
+    return _sqliteStore.scientific;
+  }
 
   static dynamic _decodeJsonOr(
     SharedPreferences prefs,

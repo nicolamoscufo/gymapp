@@ -230,6 +230,10 @@ class ActiveWorkoutSessionBuilder {
     WorkoutSession? previousSession, {
     bool keepSourceExerciseId = true,
   }) {
+    if (exercise.scientificBinding != null ||
+        (exercise.catalogId?.startsWith('scientific-v013-') ?? false)) {
+      throw UnsupportedError('Scientific program activation requires approval');
+    }
     final previousExercise = previousExerciseFor(exercise, previousSession);
     final previousWeights = previousWeightsFor(previousExercise);
     final previousReps = previousRepsFor(previousExercise);
@@ -307,6 +311,10 @@ class ActiveWorkoutSessionBuilder {
   }
 
   Exercise exerciseFromWorkoutExercise(WorkoutExercise exercise) {
+    if (exercise.scientificBinding != null ||
+        (exercise.catalogId?.startsWith('scientific-v013-') ?? false)) {
+      throw UnsupportedError('Scientific exercise requires an audited conversion');
+    }
     final workSets = exercise.sets.where((set) => !set.isWarmup).toList();
     final sourceSet = workSets.isNotEmpty
         ? workSets.first

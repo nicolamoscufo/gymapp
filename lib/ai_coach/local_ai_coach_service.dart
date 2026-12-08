@@ -258,6 +258,14 @@ class LocalAiCoachService {
     List<AiCoachImageInput> newImages = const [],
     Map<String, dynamic>? focusContext,
   }) async {
+    // Never replay scientific preview data from historical persisted turns.
+    // The reserved command must be handled through the separate read-only UI.
+    if (messages.isNotEmpty &&
+        messages.last.role == 'user' &&
+        isScientificPreviewQuery(messages.last.content)) {
+      return 'Scientific Core: usa la consultazione locale dedicata.';
+    }
+    final ordinaryMessages = ordinaryChatMessages(messages);
     final context = contextBuilder.recent(
       history: history,
       schedules: schedules,
@@ -271,7 +279,7 @@ class LocalAiCoachService {
     }
 
     String? latestUserQuery;
-    for (final message in messages.reversed) {
+    for (final message in ordinaryMessages.reversed) {
       if (message.role == 'user' && message.content.trim().isNotEmpty) {
         latestUserQuery = message.content.trim();
         break;
@@ -309,7 +317,7 @@ Answer in Italian unless the user writes in another language.''';
     await engine.initialize();
     return engine.generateChatText(
       systemPrompt: systemPrompt,
-      messages: messages,
+      messages: ordinaryMessages,
       newImages: newImages,
     );
   }

@@ -1,0 +1,67 @@
+name: Scientific Android Preview
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/scientific-android-preview.yml'
+      - 'android/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - 'lib/scientific_core/**'
+      - 'lib/screens/scientific_*.dart'
+      - 'test/scientific_*_test.dart'
+      - 'lib/ai_coach/scientific_coach_service.dart'
+
+permissions:
+  contents: read
+
+jobs:
+  preview-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.44.0'
+          cache: true
+      - run: flutter --version
+      - run: flutter pub get
+      - run: flutter test test/scientific_*_test.dart
+      - name: Build debug preview with separate application ID
+        env:
+          GYMAPP_SCIENTIFIC_ANDROID_PREVIEW: '1'
+        run: flutter build apk --debug --dart-define=GYMAPP_SCIENTIFIC_PREVIEW=true
+      - name: Verify APK identity and record provenance
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:?Android SDK missing}"
+          analyzer="$sdk/cmdline-tools/latest/bin/apkanalyzer"
+          apk="build/app/outputs/flutter-apk/app-debug.apk"
+          actual="$("$analyzer" manifest application-id "$apk")"
+          test "$actual" = "com.example.gymapp.scientificpreview"
+          "$analyzer" manifest print "$apk" > build/app/outputs/flutter-apk/manifest.txt
+          grep -q 'android:allowBackup="false"' build/app/outputs/flutter-apk/manifest.txt
+          git rev-parse HEAD > build/app/outputs/flutter-apk/BUILD_COMMIT.txt
+          printf '%s\n' "$actual" > build/app/outputs/flutter-apk/APPLICATION_ID.txt
+          cd build/app/outputs/flutter-apk
+          sha256sum app-debug.apk > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gymapp-scientific-preview-debug
+          path: |
+            build/app/outputs/flutter-apk/app-debug.apk
+            build/app/outputs/flutter-apk/SHA256SUMS.txt
+            build/app/outputs/flutter-apk/BUILD_COMMIT.txt
+            build/app/outputs/flutter-apk/APPLICATION_ID.txt
+            build/app/outputs/flutter-apk/manifest.txt
+          if-no-files-found: error
+          retention-days: 7

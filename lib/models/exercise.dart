@@ -1,6 +1,7 @@
 import '../exercise_catalog_identity.dart';
 import '../top_set_backoff.dart';
 import 'model_id.dart';
+import 'scientific_row_binding.dart';
 
 enum MuscleGroup {
   unassigned,
@@ -131,6 +132,7 @@ class Exercise {
   String movementPattern;
   int? targetMinReps;
   int? targetMaxReps;
+  final ScientificRowBinding? scientificBinding;
   IntensityTechnique technique;
   int? backoffReps;
   double backoffReductionPercent;
@@ -153,6 +155,7 @@ class Exercise {
     this.movementPattern = '',
     this.targetMinReps,
     this.targetMaxReps,
+    this.scientificBinding,
     required this.technique,
     this.backoffReps,
     this.backoffReductionPercent = defaultBackoffReductionPercent,
@@ -188,6 +191,7 @@ class Exercise {
     'movementPattern': movementPattern,
     'targetMinReps': targetMinReps,
     'targetMaxReps': targetMaxReps,
+    if (scientificBinding != null) 'scientificBinding': scientificBinding!.toJson(),
     'technique': technique.name,
     'backoffReps': backoffReps,
     'backoffReductionPercent': backoffReductionPercent,
@@ -223,6 +227,7 @@ class Exercise {
       movementPattern: json['movementPattern'] as String? ?? '',
       targetMinReps: json['targetMinReps'] as int?,
       targetMaxReps: json['targetMaxReps'] as int?,
+      scientificBinding: ScientificRowBinding.fromJson(json['scientificBinding']),
       technique: parsedTechnique,
       backoffReps: json['backoffReps'] as int?,
       backoffReductionPercent:

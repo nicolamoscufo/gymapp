@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
@@ -13,10 +15,15 @@ import '../ai_coach/ai_coach_models.dart';
 import '../ai_coach/ai_coach_user_profile.dart';
 import '../ai_coach/chat_conversation.dart';
 import '../ai_coach/local_ai_coach_service.dart';
+import '../ai_coach/scientific_coach_service.dart';
 import '../models/body_log.dart';
 import '../models/schedule.dart';
 import '../models/schedule_version.dart';
 import '../models/workout.dart';
+import '../scientific_core/scientific_benchmark.dart';
+import 'scientific_checkin_dialog.dart';
+import 'scientific_builder_screen.dart';
+import 'scientific_observation_screen.dart';
 import 'ai_program_draft_card.dart';
 import 'ai_program_draft_review.dart';
 import 'ai_model_management.dart';
@@ -397,6 +404,57 @@ class _AiCoachScreenState extends State<AiCoachScreen> {
     });
   }
 
+  /// Scientific results can contain sensitive local observations. Show them
+  /// outside the ordinary chat transcript, without storing or replaying them.
+  Future<void> _showScientificPreview(String query, bool hasImages) async {
+    setState(() {
+      _textController.clear();
+      _pendingImages = [];
+      _isRunning = true;
+      _errorMessage = null;
+    });
+    final managedInstaller = _managedModelInstaller;
+    try {
+      if (!hasImages && managedInstaller != null) {
+        await managedInstaller.markInferenceStarted();
+      }
+      final response = hasImages
+          ? 'Scientific Core: le immagini non sono supportate da questo percorso di sola lettura.'
+          : await ScientificCoachService(engine: widget.service.engine,
+              storageLoader: AppDataStore.openScientificStorage).respond(
+              query: query, history: widget.history,
+              versions: _liveScheduleVersions,
+            );
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          title: const Text('Consultazione scientifica locale'),
+          content: SingleChildScrollView(child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Risultato temporaneo: non viene salvato nella cronologia della chat.'),
+              const SizedBox(height: 12),
+              SelectableText(response),
+            ],
+          )),
+          actions: [TextButton(onPressed: () => Navigator.pop(dialog),
+            child: const Text('Chiudi'))],
+        ),
+      );
+    } catch (_) {
+      if (mounted) {
+        setState(() => _errorMessage = 'Consultazione scientifica non disponibile.');
+      }
+    } finally {
+      if (!hasImages && managedInstaller != null) {
+        await managedInstaller.markInferenceFinished();
+      }
+      if (mounted) setState(() => _isRunning = false);
+    }
+  }
+
   Future<void> _sendMessage() async {
     final text = _textController.text.trim();
     final hasText = text.isNotEmpty;
@@ -409,6 +467,15 @@ class _AiCoachScreenState extends State<AiCoachScreen> {
         () => _errorMessage =
             'Download ${widget.modelInstaller.modelName} before using the AI coach.',
       );
+      return;
+    }
+
+    if (isScientificPreviewQuery(text)) {
+      if (!scientificPreviewEnabled) {
+        setState(() => _errorMessage = 'Scientific Core non abilitato in questa build.');
+        return;
+      }
+      await _showScientificPreview(text.substring('/science'.length), hasImages);
       return;
     }
 
@@ -747,6 +814,34 @@ class _AiCoachScreenState extends State<AiCoachScreen> {
     }
   }
 
+  Future<void> _openScientificBenchmark() async {
+    final probe = const ScientificBenchmark().run();
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        title: const Text('Benchmark Scientific Core (sintetico)'),
+        content: FutureBuilder<Map<String, Object>>(
+          future: probe,
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return const Text('Benchmark non disponibile su questo runtime.');
+            }
+            if (!snapshot.hasData) {
+              return const SizedBox(height: 60, child: Center(child: CircularProgressIndicator()));
+            }
+            return SingleChildScrollView(
+              child: SelectableText(const JsonEncoder.withIndent('  ').convert(snapshot.data)),
+            );
+          },
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Chiudi')),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -756,6 +851,46 @@ class _AiCoachScreenState extends State<AiCoachScreen> {
       appBar: AppBar(
         title: Text(_conversation.title, overflow: TextOverflow.ellipsis),
         actions: [
+          if (scientificPreviewEnabled)
+            IconButton(
+              key: const ValueKey('ai-scientific-observations'),
+              icon: const Icon(Icons.assignment_outlined),
+              tooltip: 'Osservazioni allenamento scientifiche',
+              onPressed: _isRunning ? null : () => showScientificObservations(context),
+            ),
+          if (scientificPreviewEnabled)
+            IconButton(
+              key: const ValueKey('ai-scientific-builder'),
+              icon: const Icon(Icons.fitness_center),
+              tooltip: 'Scientific Workout Builder',
+              onPressed: _isRunning ? null : () => showScientificBuilder(context),
+            ),
+          if (scientificPreviewEnabled)
+            IconButton(
+              key: const ValueKey('ai-scientific-checkin'),
+              icon: const Icon(Icons.fact_check_outlined),
+              tooltip: 'Check-in scientifico locale',
+              onPressed: _isRunning ? null : () => showScientificCheckin(context),
+            ),
+          if (scientificPreviewEnabled)
+            IconButton(
+              key: const ValueKey('ai-scientific-benchmark'),
+              icon: const Icon(Icons.speed_outlined),
+              tooltip: 'Benchmark scientifico sintetico',
+              onPressed: _isRunning ? null : _openScientificBenchmark,
+            ),
+          if (scientificPreviewEnabled && _isModelInstalled)
+            IconButton(
+              key: const ValueKey('ai-scientific-preview'),
+              icon: const Icon(Icons.science_outlined),
+              tooltip: 'Scientific Core (sperimentale, sola lettura)',
+              onPressed: _isRunning ? null : () {
+                _textController.text = '/science ';
+                _textController.selection = TextSelection.collapsed(
+                  offset: _textController.text.length,
+                );
+              },
+            ),
           if (_isModelInstalled)
             IconButton(
               key: const ValueKey('ai-plan-actions'),

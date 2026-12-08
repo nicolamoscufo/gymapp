@@ -1,0 +1,46 @@
+name: Scientific Core CI
+
+on:
+  pull_request:
+    paths:
+      - 'lib/scientific_core/**'
+      - 'benchmarks/scientific_arena/**'
+      - 'lib/ai_coach/scientific_coach_service.dart'
+      - 'lib/ai_coach/chat_conversation.dart'
+      - 'lib/ai_coach/local_ai_coach_service.dart'
+      - 'lib/screens/ai_coach.dart'
+      - 'lib/screens/scientific_checkin_dialog.dart'
+      - 'lib/screens/scientific_builder_screen.dart'
+      - 'lib/screens/scientific_archive_screen.dart'
+      - 'lib/screens/scientific_observation_screen.dart'
+      - 'lib/screens/scientific_catalog_review_screen.dart'
+      - 'lib/screens/scientific_program_screen.dart'
+      - 'lib/screens/scientific_specialization_screen.dart'
+      - 'lib/local_sqlite_store.dart'
+      - 'lib/app_data_store.dart'
+      - 'lib/models/**'
+      - 'lib/active_workout_session_builder.dart'
+      - 'pubspec.lock'
+      - 'test/scientific_*_test.dart'
+      - '.github/workflows/scientific-core.yml'
+      - 'esercizi2_en_fields_minified.json'
+      - 'pubspec.yaml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scientific-core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.44.0'
+      - run: python benchmarks/scientific_arena/review.py check
+      - run: python -m unittest discover -s benchmarks/scientific_arena -v
+      - run: flutter pub get
+      - run: flutter analyze --fatal-infos lib/scientific_core lib/ai_coach/scientific_coach_service.dart lib/ai_coach/chat_conversation.dart lib/ai_coach/local_ai_coach_service.dart lib/screens/scientific_checkin_dialog.dart lib/screens/scientific_builder_screen.dart lib/screens/scientific_archive_screen.dart lib/screens/scientific_observation_screen.dart lib/screens/scientific_catalog_review_screen.dart lib/screens/scientific_program_screen.dart lib/screens/scientific_specialization_screen.dart lib/local_sqlite_store.dart lib/app_data_store.dart lib/active_workout_session_builder.dart test/scientific_*_test.dart
+      - run: flutter test test/scientific_*_test.dart

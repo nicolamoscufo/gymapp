@@ -1,4 +1,5 @@
 import 'model_id.dart';
+import 'scientific_row_binding.dart';
 import 'exercise.dart';
 import '../top_set_backoff.dart';
 
@@ -102,6 +103,7 @@ class WorkoutExercise {
   String movementPattern;
   int? targetMinReps;
   int? targetMaxReps;
+  final ScientificRowBinding? scientificBinding;
   IntensityTechnique technique;
   double backoffReductionPercent;
   int? restSeconds;
@@ -126,6 +128,7 @@ class WorkoutExercise {
     this.movementPattern = '',
     this.targetMinReps,
     this.targetMaxReps,
+    this.scientificBinding,
     required this.technique,
     this.backoffReductionPercent = defaultBackoffReductionPercent,
     this.restSeconds,
@@ -151,6 +154,7 @@ class WorkoutExercise {
     'movementPattern': movementPattern,
     'targetMinReps': targetMinReps,
     'targetMaxReps': targetMaxReps,
+    if (scientificBinding != null) 'scientificBinding': scientificBinding!.toJson(),
     'technique': technique.name,
     'backoffReductionPercent': backoffReductionPercent,
     'restSeconds': restSeconds,
@@ -186,6 +190,7 @@ class WorkoutExercise {
       movementPattern: json['movementPattern'] as String? ?? '',
       targetMinReps: json['targetMinReps'] as int?,
       targetMaxReps: json['targetMaxReps'] as int?,
+      scientificBinding: ScientificRowBinding.fromJson(json['scientificBinding']),
       technique: parsedTechnique,
       backoffReductionPercent:
           (json['backoffReductionPercent'] as num?)?.toDouble() ??

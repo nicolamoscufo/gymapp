@@ -6,7 +6,8 @@
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <application
-        android:label="gymapp"
+        android:label="${gymappLabel}"
+        android:allowBackup="${gymappAllowBackup}"
         android:name="${applicationName}"
         android:icon="@mipmap/launcher_icon">
         <!-- LiteRT-LM GPU discovery on Android 12+. All are optional: CPU

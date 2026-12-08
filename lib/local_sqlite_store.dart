@@ -6,7 +6,11 @@ import 'models/body_log.dart';
 import 'models/exercise.dart';
 import 'models/schedule.dart';
 import 'models/schedule_version.dart';
+import 'models/scientific_row_binding.dart';
 import 'models/workout.dart';
+import 'scientific_core/scientific_persistence.dart';
+import 'scientific_core/scientific_program_store.dart';
+import 'scientific_core/workout_observation_store.dart';
 
 class LocalSqliteStore {
   final DatabaseFactory _factory;
@@ -24,7 +28,7 @@ class LocalSqliteStore {
     final database = await _factory.openDatabase(
       path,
       options: OpenDatabaseOptions(
-        version: 3,
+        version: 7,
         onConfigure: (db) async {
           await db.execute('PRAGMA foreign_keys = ON');
         },
@@ -35,6 +39,8 @@ class LocalSqliteStore {
     _database = database;
     return database;
   }
+
+  Future<ScientificPersistence> get scientific async => ScientificPersistence(await _db);
 
   Future<String> _defaultPath() async {
     final root = await getDatabasesPath();
@@ -84,6 +90,7 @@ class LocalSqliteStore {
         movement_pattern TEXT NOT NULL,
         target_min_reps INTEGER,
         target_max_reps INTEGER,
+        scientific_binding_json TEXT,
         technique TEXT NOT NULL,
         backoff_reps INTEGER,
         backoff_reduction_percent REAL NOT NULL,
@@ -132,6 +139,7 @@ class LocalSqliteStore {
         movement_pattern TEXT NOT NULL,
         target_min_reps INTEGER,
         target_max_reps INTEGER,
+        scientific_binding_json TEXT,
         technique TEXT NOT NULL,
         backoff_reduction_percent REAL NOT NULL,
         rest_seconds INTEGER,
@@ -203,6 +211,9 @@ class LocalSqliteStore {
     await db.execute(
       'CREATE INDEX idx_exercise_sets_parent ON exercise_sets(workout_exercise_id, position)',
     );
+    await ScientificPersistence.createSchema(db);
+    await WorkoutObservationStore.createSchema(db);
+    await ScientificProgramStore.createSchema(db);
   }
 
   Future<void> _upgradeSchema(
@@ -243,6 +254,20 @@ class LocalSqliteStore {
       await db.execute(
         'ALTER TABLE workout_exercises ADD COLUMN catalog_id TEXT',
       );
+    }
+    if (oldVersion < 4) {
+      await ScientificPersistence.createSchema(db);
+    }
+    if (oldVersion < 5) {
+      await WorkoutObservationStore.createSchema(db);
+    }
+    if (oldVersion < 6) {
+      await ScientificProgramStore.createSchema(db);
+    }
+    if (oldVersion < 7) {
+      for (final table in ['schedule_exercises', 'workout_exercises']) {
+        await db.execute('ALTER TABLE $table ADD COLUMN scientific_binding_json TEXT');
+      }
     }
   }
 
@@ -388,6 +413,7 @@ class LocalSqliteStore {
         'movement_pattern': exercise.movementPattern,
         'target_min_reps': exercise.targetMinReps,
         'target_max_reps': exercise.targetMaxReps,
+        'scientific_binding_json': exercise.scientificBinding == null ? null : jsonEncode(exercise.scientificBinding!.toJson()),
         'technique': exercise.technique.name,
         'backoff_reps': exercise.backoffReps,
         'backoff_reduction_percent': exercise.backoffReductionPercent,
@@ -473,6 +499,7 @@ class LocalSqliteStore {
         'movement_pattern': exercise.movementPattern,
         'target_min_reps': exercise.targetMinReps,
         'target_max_reps': exercise.targetMaxReps,
+        'scientific_binding_json': exercise.scientificBinding == null ? null : jsonEncode(exercise.scientificBinding!.toJson()),
         'technique': exercise.technique.name,
         'backoff_reduction_percent': exercise.backoffReductionPercent,
         'rest_seconds': exercise.restSeconds,
@@ -634,6 +661,8 @@ class LocalSqliteStore {
       movementPattern: row['movement_pattern'] as String,
       targetMinReps: row['target_min_reps'] as int?,
       targetMaxReps: row['target_max_reps'] as int?,
+      scientificBinding: row['scientific_binding_json'] == null ? null :
+          ScientificRowBinding.fromJson(jsonDecode(row['scientific_binding_json'] as String)),
       technique: _technique(row['technique']),
       backoffReps: row['backoff_reps'] as int?,
       backoffReductionPercent: (row['backoff_reduction_percent'] as num)
@@ -737,6 +766,8 @@ class LocalSqliteStore {
       movementPattern: row['movement_pattern'] as String,
       targetMinReps: row['target_min_reps'] as int?,
       targetMaxReps: row['target_max_reps'] as int?,
+      scientificBinding: row['scientific_binding_json'] == null ? null :
+          ScientificRowBinding.fromJson(jsonDecode(row['scientific_binding_json'] as String)),
       technique: _technique(row['technique']),
       backoffReductionPercent: (row['backoff_reduction_percent'] as num)
           .toDouble(),
