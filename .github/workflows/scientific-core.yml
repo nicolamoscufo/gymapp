@@ -35,6 +35,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: '3.44.0'
       - run: python benchmarks/scientific_arena/review.py check
       - run: python -m unittest discover -s benchmarks/scientific_arena -v
       - run: flutter pub get

@@ -5,6 +5,9 @@ on:
   pull_request:
     paths:
       - '.github/workflows/scientific-android-preview.yml'
+      - 'android/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
 
 permissions:
   contents: read
@@ -22,11 +25,12 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: '3.44.0'
           cache: true
       - run: flutter --version
       - run: flutter pub get
       - run: flutter test test/scientific_*_test.dart
-      - name: Build isolated debug preview
+      - name: Build debug preview (use isolated test device)
         run: flutter build apk --debug --dart-define=GYMAPP_SCIENTIFIC_PREVIEW=true
       - name: Record APK checksum
         run: sha256sum build/app/outputs/flutter-apk/app-debug.apk > build/app/outputs/flutter-apk/SHA256SUMS.txt
