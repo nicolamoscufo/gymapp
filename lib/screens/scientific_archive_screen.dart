@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../scientific_core/catalog.dart';
 import '../scientific_core/scientific_persistence.dart';
+import 'scientific_program_screen.dart';
 
 /// Local archival only. Never reconstructs or activates a legacy schedule.
 class ScientificArchiveScreen extends StatefulWidget {
@@ -85,7 +86,7 @@ class _ScientificArchiveScreenState extends State<ScientificArchiveScreen> {
       builder: (dialog) => AlertDialog(
         title: Text(all ? 'Cancella dati scientifici?' : 'Elimina questa bozza?'),
         content: Text(all
-          ? 'Verranno cancellate tutte le bozze, i check-in e le osservazioni scientifiche locali. Le schede e gli allenamenti ordinari non saranno modificati. L’operazione non è reversibile dall’app.'
+          ? 'Verranno cancellate tutte le bozze, le revisioni di programma, i check-in e le osservazioni scientifiche locali. Le schede e gli allenamenti ordinari non saranno modificati. L’operazione non è reversibile dall’app.'
           : 'Verrà eliminata solo la bozza selezionata.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialog, false),
@@ -105,7 +106,7 @@ class _ScientificArchiveScreenState extends State<ScientificArchiveScreen> {
       }
       if (mounted) _reload();
     } catch (_) {
-      _message('Cancellazione non riuscita.');
+      _message('Cancellazione non riuscita. Le bozze collegate a revisioni preparate richiedono la cancellazione dell’archivio scientifico completo.');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -113,7 +114,11 @@ class _ScientificArchiveScreenState extends State<ScientificArchiveScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Archivio scientifico')),
+    appBar: AppBar(title: const Text('Archivio scientifico'), actions: [
+      IconButton(key: const ValueKey('scientific-program-history'),
+        icon: const Icon(Icons.history), tooltip: 'Versioni programma scientifico',
+        onPressed: _busy ? null : () => showScientificPrograms(context, widget.storage)),
+    ]),
     body: FutureBuilder<List<Map<String, Object?>>>(
       future: _records,
       builder: (context, snapshot) {
