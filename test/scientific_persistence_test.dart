@@ -137,6 +137,8 @@ void main() {
     final path = '${temp.path}/gymapp.db';
     final legacy = await databaseFactoryFfi.openDatabase(path,
       options: OpenDatabaseOptions(version: 3, onCreate: (db, _) async {
+        await db.execute('CREATE TABLE schedule_exercises (id TEXT PRIMARY KEY)');
+        await db.execute('CREATE TABLE workout_exercises (id TEXT PRIMARY KEY)');
         await db.execute('CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
         await db.execute('CREATE TABLE schedules (id TEXT PRIMARY KEY)');
         await db.insert('schedules', {'id': 'legacy'});
@@ -147,7 +149,7 @@ void main() {
       databasePath: path);
     try {
       final s = await upgraded.scientific;
-      expect(await s.db.getVersion(), 6);
+      expect(await s.db.getVersion(),7);
       expect(await upgraded.migrationComplete, isTrue);
       expect((await s.db.query('schedules')).single['id'], 'legacy');
       await s.saveDailyCheckin(jsonEncode(checkin()), localToday: today,
