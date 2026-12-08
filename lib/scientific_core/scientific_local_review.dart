@@ -22,28 +22,37 @@ class ScientificLocalReview {
           ? !scientificMuscles.contains(target) : target!=null)) {
       return {'status':'blocked','reason':'unsupported local review','read_only':true};
     }
-    final programs=storage.programs(catalog);
-    final head=await programs.head();
     final now=clock?.call() ?? DateTime.now();
     final date=now.toLocal().toIso8601String().substring(0,10);
-    final checkins=await storage.recoveryWindow(date);
+    final snapshot=await storage.programs(catalog).localReviewSnapshot(date);
+    if ((clock?.call() ?? DateTime.now()).toLocal()
+        .toIso8601String().substring(0,10)!=date) {
+      return {'status':'blocked','reason':'local date changed during review','read_only':true};
+    }
+    final checkins=snapshot.checkins;
+    final symptomFlag=checkins.any((r) =>
+      r['pain']==true || r['concerning_symptoms']==true);
     final result=<String,Object>{
       'status':'local_review_only','read_only':true,
       'current_checkin_present':checkins.isNotEmpty && checkins.last['date']==date,
       'recorded_days_last_7':checkins.length,
+      'symptom_flag_present':symptomFlag,
       'active_scientific_program':false,'progression_eligible':false,
       'specialization_eligible':false,
       'blockers':['approved_variant_and_active_version_binding_missing',
         'verified_longitudinal_history_required'],
     };
-    if(head==null) {
-      return {...result,'program_state':'no_staged_program'};
+    final revision=snapshot.revision;
+    final audit=snapshot.audit;
+    if(revision==null) {
+      return {...result,'program_state':'no_staged_program',
+        if(tool=='recovery_review')
+          'recovery_decision':symptomFlag ? 'stop_and_seek_assessment' :
+            checkins.length<7 ? 'collect_history' : 'no_staged_profile',
+      };
     }
-    final revision=await programs.read(head);
-    final audit=await storage.loadDraft(revision.draftFingerprint);
-    if(audit?.inputSnapshot==null || audit?.volume==null ||
-        await programs.head()!=head) {
-      return {'status':'blocked','reason':'program changed during review','read_only':true};
+    if(audit?.inputSnapshot==null || audit?.volume==null) {
+      return {'status':'blocked','reason':'invalid staged audit','read_only':true};
     }
     final volume=audit!.volume!;
     result['program_state']='staged_not_active';

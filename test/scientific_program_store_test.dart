@@ -6,6 +6,7 @@ import 'package:gymapp/local_sqlite_store.dart';
 import 'package:gymapp/models/schedule.dart';
 import 'package:gymapp/scientific_core/prescription_audit.dart';
 import 'package:gymapp/scientific_core/scientific_persistence.dart';
+import 'package:gymapp/scientific_core/scientific_local_review.dart';
 import 'package:gymapp/scientific_core/scientific_program_store.dart';
 import 'package:gymapp/scientific_core/workout_observation_store.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -193,6 +194,58 @@ void main() {
     expect(await programs.history(),isEmpty);
     expect(await programs.head(),isNull);
     expect(await storage.listDrafts(),hasLength(1));
+  });
+
+  test('local review reports symptoms even without a staged program', () async {
+    await checkin(pain:true,revision:1);
+    final result=await ScientificLocalReview(storage,[],clock:()=>now)
+        .review('recovery_review');
+    expect(result['program_state'],'no_staged_program');
+    expect(result['recovery_decision'],'stop_and_seek_assessment');
+    expect(result['symptom_flag_present'],isTrue);
+    expect(result['progression_eligible'],isFalse);
+    expect(await programs.history(),isEmpty);
+  });
+
+  test('local review without enough observations does not imply clearance', () async {
+    final result=await ScientificLocalReview(storage,[],clock:()=>now)
+        .review('recovery_review');
+    expect(result['recovery_decision'],'collect_history');
+    expect(result['recorded_days_last_7'],1);
+    expect(result['specialization_eligible'],isFalse);
+  });
+
+  test('snapshot holds exact staged audit and check-ins, without native writes', () async {
+    final staged=await stage(digest);
+    final date=now.toIso8601String().substring(0,10);
+    final result=await programs.localReviewSnapshot(date);
+    expect(result.revision?.id,staged.id);
+    expect(result.audit?.fingerprint,digest);
+    expect(result.checkins.single['date'],date);
+    expect(await db.loadSchedules(),isEmpty);
+    expect(await db.loadScheduleVersions(),isEmpty);
+    await checkin(pain:true,revision:1);
+    final review=await ScientificLocalReview(storage,[],clock:()=>now)
+        .review('recovery_review');
+    expect(review['program_state'],'staged_not_active');
+    expect(review['recovery_decision'],'stop_and_seek_assessment');
+    expect(review['active_scientific_program'],isFalse);
+  });
+
+  test('local snapshot rejects a corrupted staged revision', () async {
+    final staged=await stage(digest);
+    await storage.db.update('scientific_program_revisions',{'manifest_json':'[]'},
+      where:'id = ?',whereArgs:[staged.id]);
+    await expectLater(ScientificLocalReview(storage,[],clock:()=>now)
+        .review('program_status'),throwsStateError);
+  });
+
+  test('local review rejects midnight rollover during read', () async {
+    var calls=0;
+    final review=await ScientificLocalReview(storage,[],
+      clock:()=>now.add(Duration(days:calls++))).review('program_status');
+    expect(review['status'],'blocked');
+    expect(review['read_only'],isTrue);
   });
 
   test('v5 upgrades additively and retains existing draft', () async {
