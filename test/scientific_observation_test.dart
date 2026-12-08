@@ -205,6 +205,8 @@ void main() {
     final path = '${dir.path}/legacy.db';
     final legacy = await databaseFactoryFfi.openDatabase(path,
       options:OpenDatabaseOptions(version:4,onCreate:(db,_) async {
+        await db.execute('CREATE TABLE schedule_exercises (id TEXT PRIMARY KEY)');
+        await db.execute('CREATE TABLE workout_exercises (id TEXT PRIMARY KEY)');
         await ScientificPersistence.createSchema(db);
         await db.insert('scientific_daily_checkins',{
           'date':'2026-12-07','revision':1,'pain':0,'concerning_symptoms':0,
@@ -216,7 +218,7 @@ void main() {
     final migrated = LocalSqliteStore(factoryOverride:databaseFactoryFfi,databasePath:path);
     try {
       final s = await migrated.scientific;
-      expect(await s.db.getVersion(),6);
+      expect(await s.db.getVersion(),7);
       expect(await s.dailyRevision('2026-12-07'),1);
       expect(await s.db.query('scientific_workout_observations'),isEmpty);
     } finally {
