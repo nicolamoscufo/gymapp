@@ -1,8 +1,14 @@
 import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
 
 // Transitional compatibility with the rest of the app; migrate together.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
+import '../exercise_catalog.dart';
+import '../scientific_core/scientific_backup.dart';
+import '../scientific_core/integrity.dart';
 
 import '../scientific_core/catalog.dart';
 import '../scientific_core/scientific_persistence.dart';
@@ -32,6 +38,73 @@ class _ScientificArchiveScreenState extends State<ScientificArchiveScreen> {
   void _message(String message) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<bool> _confirm(String title,String message,String action) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title:Text(title),content:Text(message),
+        actions:[
+          TextButton(onPressed:()=>Navigator.pop(dialog,false),child:const Text('Annulla')),
+          FilledButton(onPressed:()=>Navigator.pop(dialog,true),child:Text(action)),
+        ],
+      ),
+    ) ?? false;
+
+  Future<void> _backup({required bool restore}) async {
+    if (_busy) return;
+    setState(()=>_busy=true);
+    try {
+      final catalog=await loadExerciseCatalog();
+      final backup=ScientificBackup(widget.storage.db,widget.storage.programs(catalog));
+      if (!mounted) return;
+      if (!restore) {
+        if (!await _confirm('Esporta archivio scientifico?',
+            'Il file JSON non è cifrato e contiene dati di salute e allenamento. Scegli una posizione privata. Il backup ordinario resta separato.','Esporta')) {
+          return;
+        }
+        final raw=await backup.exportJson();
+        final path=await FilePicker.saveFile(dialogTitle:'Esporta archivio scientifico',
+          fileName:'gymapp_scientific_backup.json',type:FileType.custom,
+          allowedExtensions:['json'],bytes:Uint8List.fromList(utf8.encode(raw)));
+        if (path!=null) _message('Archivio scientifico esportato.');
+      } else {
+        final picked=await FilePicker.pickFiles(type:FileType.custom,
+          allowedExtensions:['json'],withData:false);
+        if (picked==null || picked.files.isEmpty) return;
+        final file=picked.files.single;
+        if(file.path==null || file.size>StrictScientificJson.maxBytes) {
+          throw const FormatException('unsupported or oversized file');
+        }
+        final input=File(file.path!);
+        // Read at most the allowed size plus one byte, even if the file grows.
+        final handle=await input.open();
+        late final List<int> bytes;
+        try {
+          bytes=await handle.read(StrictScientificJson.maxBytes+1);
+        } finally {
+          await handle.close();
+        }
+        if(bytes.length>StrictScientificJson.maxBytes) {
+          throw const FormatException('oversized file');
+        }
+        final review=ScientificBackup.inspect(utf8.decode(bytes));
+        if(!mounted) return;
+        final counts=review.counts.entries.map((e)=>'${e.key}: ${e.value}').join('\n');
+        if(!await _confirm('Ripristina archivio scientifico?',
+            'Solo in archivio scientifico vuoto. Nessuna scheda ordinaria verrà modificata. Le osservazioni richiedono le fonti originali.\n\n$counts','Ripristina')) {
+          return;
+        }
+        await backup.restore(review,confirmedFingerprint:review.fingerprint);
+        if(mounted) _reload();
+        _message('Archivio scientifico ripristinato.');
+      }
+    } catch (_) {
+      _message('Operazione non riuscita: verifica integrità, dimensione del file e archivio di destinazione.');
+    } finally {
+      if(mounted) setState(()=>_busy=false);
+    }
   }
 
   Future<void> _open(String digest) async {
@@ -129,7 +202,7 @@ class _ScientificArchiveScreenState extends State<ScientificArchiveScreen> {
         if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
         final records = snapshot.data!;
         return ListView(padding: const EdgeInsets.all(16), children: [
-          const Text('Archivio locale sperimentale. Le bozze non sono schede attive. I dati scientifici non sono ancora inclusi nell’esportazione ordinaria. La cancellazione non elimina eventuali copie di backup del dispositivo.'),
+          const Text('Archivio locale sperimentale. Le bozze non sono schede attive. Usa il backup scientifico separato; il backup ordinario non include queste tabelle. La cancellazione non elimina eventuali copie di backup del dispositivo.'),
           const SizedBox(height: 12),
           if (records.isEmpty) const Text('Nessuna bozza archiviata.'),
           for (final r in records)
@@ -143,6 +216,10 @@ class _ScientificArchiveScreenState extends State<ScientificArchiveScreen> {
                   () => _remove(digest: r['fingerprint'] as String)),
             ),
           const Divider(),
+          OutlinedButton(onPressed:_busy ? null : ()=>_backup(restore:false),
+            child:const Text('Esporta backup scientifico')),
+          OutlinedButton(onPressed:_busy ? null : ()=>_backup(restore:true),
+            child:const Text('Ripristina backup scientifico')),
           OutlinedButton(key: const ValueKey('scientific-clear-data'),
             onPressed: _busy ? null : () => _remove(),
             child: const Text('Cancella tutti i dati scientifici locali')),
