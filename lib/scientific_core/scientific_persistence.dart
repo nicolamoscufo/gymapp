@@ -1,6 +1,8 @@
 import 'package:sqflite/sqflite.dart';
 
+import '../exercise_catalog.dart';
 import 'integrity.dart';
+import 'scientific_program_store.dart';
 import 'prescription_audit.dart';
 import 'workout_observation_store.dart';
 
@@ -12,6 +14,9 @@ class ScientificPersistence {
   const ScientificPersistence(this.db);
 
   WorkoutObservationStore get observations => WorkoutObservationStore(db);
+
+  ScientificProgramStore programs(Iterable<ExerciseCatalogEntry> catalog) =>
+      ScientificProgramStore(db, catalog);
 
   static Future<void> createSchema(DatabaseExecutor db) async {
     await db.execute("""
@@ -200,6 +205,7 @@ class ScientificPersistence {
   /// Explicit user-requested deletion; legacy application data untouched.
   Future<void> clearScientificData() async {
     await db.transaction((txn) async {
+      await txn.delete('scientific_program_revisions');
       await txn.delete('scientific_drafts');
       await txn.delete('scientific_daily_checkins');
       await txn.delete('scientific_workout_observations');
