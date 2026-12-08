@@ -187,6 +187,21 @@ class ScientificProgramStore {
         raw != _manifest(audit)) {
       throw StateError('revision or variant integrity changed');
     }
+    final previous = await txn.query('scientific_program_revisions',
+      columns:['id'], where:'sequence < ?', whereArgs:[r['sequence']],
+      orderBy:'sequence DESC',limit:1);
+    if (r['parent_id'] != (previous.isEmpty ? null : previous.single['id'])) {
+      throw StateError('revision parent lineage changed');
+    }
+    if (r['restored_from'] != null) {
+      final restored = await txn.query('scientific_program_revisions',
+        columns:['draft_fingerprint','manifest_fingerprint'],
+        where:'id = ? AND sequence < ?',whereArgs:[r['restored_from'],r['sequence']]);
+      if (restored.length != 1 || restored.single['draft_fingerprint'] != draft ||
+          restored.single['manifest_fingerprint'] != r['manifest_fingerprint']) {
+        throw StateError('rollback lineage changed');
+      }
+    }
     return ScientificProgramRevision._(id,r['parent_id'] as String?,
       r['restored_from'] as String?,draft,r['created_at'] as String,
       r['manifest_fingerprint'] as String,raw);
@@ -204,6 +219,7 @@ class ScientificProgramStore {
   Future<ScientificProgramReview> _prepare(DatabaseExecutor txn,String digest,
       String? restoreFrom,DateTime now) async {
     final parent = await _head(txn);
+    if (parent != null) await _read(txn,parent);
     final audit = await _draft(txn,digest);
     final manifest = _manifest(audit);
     if (restoreFrom != null) {
