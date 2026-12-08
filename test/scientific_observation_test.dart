@@ -199,7 +199,7 @@ void main() {
     expect((await db.loadHistory()).length,2);
   });
 
-  test('v4 to v5 migration preserves scientific check-ins and creates observations', () async {
+  test('v4 to v6 migration preserves scientific check-ins and creates observations', () async {
     final dir = await Directory.systemTemp.createTemp('gymapp-observation-v4-');
     addTearDown(()=>dir.delete(recursive:true));
     final path = '${dir.path}/legacy.db';
@@ -216,7 +216,7 @@ void main() {
     final migrated = LocalSqliteStore(factoryOverride:databaseFactoryFfi,databasePath:path);
     try {
       final s = await migrated.scientific;
-      expect(await s.db.getVersion(),5);
+      expect(await s.db.getVersion(),6);
       expect(await s.dailyRevision('2026-12-07'),1);
       expect(await s.db.query('scientific_workout_observations'),isEmpty);
     } finally {
