@@ -126,6 +126,7 @@ class ScientificCoachTools {
       'knowledge_only' => 'Consultazione scientifica (qualitativa).',
       'reference_only' => 'Riferimento bibliografico ereditato; verifica i limiti.',
       'documentary_only_not_for_rules' => 'Fonte documentale non utilizzabile per prescrizioni.',
+      'local_review_only' => 'Revisione locale del programma e dei prerequisiti (nessuna prescrizione attiva).',
       'descriptive_coverage_only' => 'Copertura dello storico (28 giorni). Non autorizza progressioni.',
       _ => 'Richiesta non supportata o bloccata.',
     };
