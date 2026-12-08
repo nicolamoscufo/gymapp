@@ -147,6 +147,30 @@ void main() {
     await expectLater(programs.activate(a.id),throwsStateError);
   });
 
+  test('tampered metadata and corrupt head prevent additional revision', () async {
+    final a = await stage(digest);
+    await storage.db.update('scientific_program_revisions',{'parent_id':'fake'},
+      where:'id = ?',whereArgs:[a.id]);
+    await expectLater(programs.read(a.id),throwsStateError);
+    await expectLater(programs.prepare(digest),throwsStateError);
+    expect(await programs.history(),hasLength(1));
+  });
+
+  test('deleted predecessor breaks revision lineage', () async {
+    final a = await stage(digest);
+    final b = await stage(await draft(rir:4));
+    await storage.db.delete('scientific_program_revisions',
+      where:'id = ?',whereArgs:[a.id]);
+    await expectLater(programs.read(b.id),throwsStateError);
+    await expectLater(programs.prepare(digest),throwsStateError);
+  });
+
+  test('missing current check-in blocks review', () async {
+    await storage.db.delete('scientific_daily_checkins');
+    await expectLater(programs.prepare(digest),throwsStateError);
+    expect(await programs.history(),isEmpty);
+  });
+
   test('dependent draft cannot be removed individually; clear leaves native data', () async {
     await db.replaceSchedules([Schedule(id:'legacy',title:'Legacy',week:1,
       createdAt:now,exercises:[])]);
